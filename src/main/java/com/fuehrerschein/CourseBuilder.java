@@ -61,8 +61,8 @@ final class CourseBuilder {
 		int centerZ = START_Z + OFFSET_Z[gate];
 		int centerY = BASE_Y + OFFSET_Y[gate];
 		BlockState wall = (gate % 2 == 0)
-				? Blocks.WHITE_CONCRETE.defaultBlockState()
-				: Blocks.ORANGE_CONCRETE.defaultBlockState();
+				? Blocks.CONCRETE.white().defaultBlockState()
+				: Blocks.CONCRETE.orange().defaultBlockState();
 		BlockState frame = Blocks.SEA_LANTERN.defaultBlockState();
 
 		for (int dz = -HALF; dz <= HALF; dz++) {

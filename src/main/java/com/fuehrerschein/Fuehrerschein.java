@@ -16,8 +16,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.animal.happyghast.HappyGhast;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -116,7 +116,7 @@ public class Fuehrerschein implements ModInitializer {
 	private void checkLicense(MinecraftServer server, ServerPlayer p, long now) {
 		Entity vehicle = p.getVehicle();
 		String need = null;
-		if (vehicle != null && vehicle.getType() == EntityType.HAPPY_GHAST) {
+		if (vehicle instanceof HappyGhast) {
 			need = TYPE_GHAST;
 		} else if (p.isFallFlying()) {
 			need = TYPE_ELYTRA;
