@@ -27,14 +27,26 @@ jobs:
 
       - name: Namen im Minecraft-Jar nachschlagen
         if: steps.build.outcome == 'failure'
+        shell: bash {0}
         run: |
-          JAR=$(find ~/.gradle ./.gradle -name '*.jar' -path '*minecraft*' 2>/dev/null | xargs -I{} sh -c 'unzip -l "{}" 2>/dev/null | grep -q "net/minecraft/world/level/block/Blocks.class" && echo "{}"' | head -1)
+          JAR=$(find ~/.gradle -name 'minecraft-extracted_server.jar' | head -1)
           echo "JAR=$JAR"
-          javap -cp "$JAR" net.minecraft.world.level.block.Blocks | grep -iE 'concrete|terracotta|quartz_block|wool' | head -40
-          echo ---
-          javap -cp "$JAR" net.minecraft.world.entity.EntityType | grep -iE 'ghast'
-          echo ---
-          unzip -l "$JAR" | grep -iE 'happyghast|HappyGhast'
+          echo "--- ColorCollection"
+          javap -cp "$JAR" net.minecraft.world.level.block.ColorCollection
+          echo "--- EntityType ghast"
+          javap -cp "$JAR" net.minecraft.world.entity.EntityType | grep -i ghast
+          echo "--- Klassen ghast"
+          unzip -l "$JAR" | grep -i ghast
+          echo "--- Items harness"
+          javap -cp "$JAR" net.minecraft.world.item.Items | grep -i harness
+          echo "--- Entity collision fields"
+          javap -cp "$JAR" net.minecraft.world.entity.Entity | grep -iE 'collision|isFallFlying|stopRiding|getVehicle|setInvulnerable'
+          javap -cp "$JAR" net.minecraft.world.entity.LivingEntity | grep -iE 'stopFallFlying|isFallFlying'
+          echo "--- Server/Command"
+          javap -cp "$JAR" net.minecraft.commands.Commands | grep -iE 'performPrefixedCommand'
+          javap -cp "$JAR" net.minecraft.server.MinecraftServer | grep -iE 'createCommandSourceStack|getWorldPath|getTickCount|overworld'
+          javap -cp "$JAR" net.minecraft.commands.CommandSourceStack | grep -iE 'withSuppressedOutput|getPlayerOrException|sendSuccess|sendFailure'
+          javap -cp "$JAR" net.minecraft.server.level.ServerPlayer | grep -iE 'sendSystemMessage|getName\(|level\(\)'
 
       - name: Build-Ergebnis erzwingen
         if: steps.build.outcome == 'failure'
