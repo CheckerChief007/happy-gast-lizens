@@ -1,0 +1,19 @@
+{
+	"schemaVersion": 1,
+	"id": "fuehrerschein",
+	"version": "${version}",
+	"name": "Fuehrerschein",
+	"description": "Ohne Fuehrerschein kein Happy Ghast und keine Elytra: Bestehe den Flugparcours, um fliegen zu duerfen.",
+	"authors": ["felixpeintner-bot"],
+	"license": "MIT",
+	"environment": "*",
+	"entrypoints": {
+		"main": ["com.fuehrerschein.Fuehrerschein"]
+	},
+	"depends": {
+		"fabricloader": ">=0.19.0",
+		"minecraft": "~26.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
