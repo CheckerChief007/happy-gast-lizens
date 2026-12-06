@@ -24,36 +24,7 @@ jobs:
           gradle-version: 9.8.0
 
       - name: Build
-        id: build
-        continue-on-error: true
         run: gradle build --no-daemon --stacktrace
-
-      - name: Namen im Minecraft-Jar nachschlagen
-        if: steps.build.outcome == 'failure'
-        shell: bash {0}
-        run: |
-          JAR=$(find ~/.gradle -name 'minecraft-extracted_server.jar' | head -1)
-          echo "JAR=$JAR"
-          echo "--- ColorCollection"
-          javap -cp "$JAR" net.minecraft.world.level.block.ColorCollection
-          echo "--- EntityType ghast"
-          javap -cp "$JAR" net.minecraft.world.entity.EntityType | grep -i ghast
-          echo "--- Klassen ghast"
-          unzip -l "$JAR" | grep -i ghast
-          echo "--- Items harness"
-          javap -cp "$JAR" net.minecraft.world.item.Items | grep -i harness
-          echo "--- Entity collision fields"
-          javap -cp "$JAR" net.minecraft.world.entity.Entity | grep -iE 'collision|isFallFlying|stopRiding|getVehicle|setInvulnerable'
-          javap -cp "$JAR" net.minecraft.world.entity.LivingEntity | grep -iE 'stopFallFlying|isFallFlying'
-          echo "--- Server/Command"
-          javap -cp "$JAR" net.minecraft.commands.Commands | grep -iE 'performPrefixedCommand'
-          javap -cp "$JAR" net.minecraft.server.MinecraftServer | grep -iE 'createCommandSourceStack|getWorldPath|getTickCount|overworld'
-          javap -cp "$JAR" net.minecraft.commands.CommandSourceStack | grep -iE 'withSuppressedOutput|getPlayerOrException|sendSuccess|sendFailure'
-          javap -cp "$JAR" net.minecraft.server.level.ServerPlayer | grep -iE 'sendSystemMessage|getName\(|level\(\)'
-
-      - name: Build-Ergebnis erzwingen
-        if: steps.build.outcome == 'failure'
-        run: exit 1
 
       - name: Upload jar
         uses: actions/upload-artifact@v4
@@ -63,11 +34,11 @@ jobs:
             build/libs/*.jar
             !build/libs/*-sources.jar
 
-      - name: Jar als Release veroeffentlichen
+      - name: Jar als Release veröffentlichen
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           JAR=$(ls build/libs/*.jar | grep -v sources | head -1)
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest "$JAR" --title "Neuester Build" --notes "Automatisch gebaute Jar. In den mods-Ordner legen (Fabric Loader + Fabric API fuer 26.2 noetig)."
+          gh release create latest "$JAR" --title "Neuester Build" --notes "Automatisch gebaute Jar. In den mods-Ordner legen (Fabric Loader und Fabric API für 26.2 nötig)."

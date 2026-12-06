@@ -136,11 +136,11 @@ public class Fuehrerschein implements ModInitializer {
 			LAST_DIALOG.put(p.getUUID(), now);
 			String what = need.equals(TYPE_GHAST) ? "Happy Ghast" : "Elytra";
 			showDialog(server, p,
-					"Fuehrerschein erforderlich",
-					"Du hast den Fuehrerschein fuer " + what + " noch nicht gemacht. Bestehe den Flugparcours mit weniger als "
+					"Führerschein erforderlich",
+					"Du hast den Führerschein für " + what + " noch nicht gemacht. Bestehe den Flugparcours mit weniger als "
 							+ MAX_ERRORS + " Fehlern, dann darfst du fliegen.",
-					"Fuehrerschein machen", "fuehrerschein start " + need,
-					"Spaeter", "fuehrerschein status");
+					"Führerschein machen", "fuehrerschein start " + need,
+					"Später", "fuehrerschein status");
 		}
 	}
 
@@ -186,7 +186,7 @@ public class Fuehrerschein implements ModInitializer {
 			// Ghast/Spieler bleiben am Start stehen, bis der Spieler entscheidet.
 			showDialog(server, p,
 					"Durchgefallen",
-					"Du hast " + MAX_ERRORS + " Fehler gemacht. Moechtest du es noch einmal versuchen?",
+					"Du hast " + MAX_ERRORS + " Fehler gemacht. Möchtest du es noch einmal versuchen?",
 					"Neu starten", "fuehrerschein neustart",
 					"Abbrechen", "fuehrerschein abbrechen");
 		} else if (resetToStart) {
@@ -201,7 +201,7 @@ public class Fuehrerschein implements ModInitializer {
 		int errors = s.errors;
 		endSession(server, p, s);
 		String what = type.equals(TYPE_GHAST) ? "Happy Ghast" : "Elytra";
-		p.sendSystemMessage(Component.literal("Bestanden! Mit " + errors + " Fehler(n) hast du den Fuehrerschein fuer "
+		p.sendSystemMessage(Component.literal("Bestanden! Mit " + errors + " Fehler(n) hast du den Führerschein für "
 				+ what + " geschafft. Du darfst jetzt fliegen."));
 	}
 
@@ -215,7 +215,7 @@ public class Fuehrerschein implements ModInitializer {
 			return 0;
 		}
 		if (LICENSES.has(p.getUUID(), type)) {
-			src.sendSuccess(() -> Component.literal("Du hast diesen Fuehrerschein schon."), false);
+			src.sendSuccess(() -> Component.literal("Du hast diesen Führerschein schon."), false);
 			return 1;
 		}
 		MinecraftServer server = src.getServer();
@@ -257,7 +257,7 @@ public class Fuehrerschein implements ModInitializer {
 		ServerPlayer p = src.getPlayerOrException();
 		boolean g = LICENSES.has(p.getUUID(), TYPE_GHAST);
 		boolean e = LICENSES.has(p.getUUID(), TYPE_ELYTRA);
-		src.sendSuccess(() -> Component.literal("Fuehrerschein Happy Ghast: " + (g ? "ja" : "nein")
+		src.sendSuccess(() -> Component.literal("Führerschein Happy Ghast: " + (g ? "ja" : "nein")
 				+ " | Elytra: " + (e ? "ja" : "nein")), false);
 		return 1;
 	}
@@ -265,7 +265,7 @@ public class Fuehrerschein implements ModInitializer {
 	private int cmdReset(CommandSourceStack src) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
 		ServerPlayer p = src.getPlayerOrException();
 		LICENSES.clear(p.getUUID());
-		src.sendSuccess(() -> Component.literal("Deine Fuehrerscheine wurden zurueckgesetzt (zum Testen)."), false);
+		src.sendSuccess(() -> Component.literal("Deine Führerscheine wurden zurückgesetzt (zum Testen)."), false);
 		return 1;
 	}
 
@@ -298,7 +298,7 @@ public class Fuehrerschein implements ModInitializer {
 
 		SESSIONS.put(p.getUUID(), s);
 		spawnAtStart(server, p, s);
-		p.sendSystemMessage(Component.literal("Parcours gestartet! Fliege durch die Loecher der Waende. "
+		p.sendSystemMessage(Component.literal("Parcours gestartet! Fliege durch die Löcher der Wände."
 				+ "Bei " + MAX_ERRORS + " Fehlern ist der Versuch vorbei."));
 	}
 
