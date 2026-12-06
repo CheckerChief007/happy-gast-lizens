@@ -21,7 +21,24 @@ jobs:
           gradle-version: 9.8.0
 
       - name: Build
+        id: build
+        continue-on-error: true
         run: gradle build --no-daemon --stacktrace
+
+      - name: Namen im Minecraft-Jar nachschlagen
+        if: steps.build.outcome == 'failure'
+        run: |
+          JAR=$(find ~/.gradle ./.gradle -name '*.jar' -path '*minecraft*' 2>/dev/null | xargs -I{} sh -c 'unzip -l "{}" 2>/dev/null | grep -q "net/minecraft/world/level/block/Blocks.class" && echo "{}"' | head -1)
+          echo "JAR=$JAR"
+          javap -cp "$JAR" net.minecraft.world.level.block.Blocks | grep -iE 'concrete|terracotta|quartz_block|wool' | head -40
+          echo ---
+          javap -cp "$JAR" net.minecraft.world.entity.EntityType | grep -iE 'ghast'
+          echo ---
+          unzip -l "$JAR" | grep -iE 'happyghast|HappyGhast'
+
+      - name: Build-Ergebnis erzwingen
+        if: steps.build.outcome == 'failure'
+        run: exit 1
 
       - name: Upload jar
         uses: actions/upload-artifact@v4
