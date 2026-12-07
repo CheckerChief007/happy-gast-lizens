@@ -2,6 +2,7 @@ name: build
 
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -24,7 +25,33 @@ jobs:
           gradle-version: 9.8.0
 
       - name: Build
-        run: gradle build --no-daemon --stacktrace
+        id: build
+        continue-on-error: true
+        shell: bash {0}
+        run: |
+          gradle build --no-daemon --console=plain 2>&1 | tee build.log
+          exit ${PIPESTATUS[0]}
+
+      - name: Log in Branch ci-log schreiben
+        if: github.event_name == 'push'
+        shell: bash {0}
+        run: |
+          mkdir -p /tmp/cilog && cd /tmp/cilog
+          git init -q
+          git checkout -q -b ci-log
+          {
+            echo "commit: ${GITHUB_SHA}"
+            echo "ergebnis: ${{ steps.build.outcome }}"
+            echo "-----"
+            grep -vE '^\s+at |^\s*$' "$GITHUB_WORKSPACE/build.log" | tail -n 150
+          } > log.txt
+          git add log.txt
+          git -c user.name=ci -c user.email=ci@example.com commit -q -m "Build-Log ${GITHUB_SHA}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-log
+
+      - name: Build-Ergebnis erzwingen
+        if: steps.build.outcome == 'failure'
+        run: exit 1
 
       - name: Upload jar
         uses: actions/upload-artifact@v4

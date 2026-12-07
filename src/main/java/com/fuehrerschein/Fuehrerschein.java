@@ -1,7 +1,10 @@
 package com.fuehrerschein;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
@@ -12,41 +15,53 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.phys.AABB;
 
 /**
  * Fuehrerschein-Mod (rein serverseitig): Wer ohne Lizenz auf einen Happy Ghast steigt oder mit der Elytra
- * fliegt, bekommt einen Dialog und muss den Flugparcours mit weniger als 3 Fehlern schaffen.
+ * fliegt, bekommt einen Dialog und muss einen Flugparcours mit weniger als 3 Fehlern schaffen.
  */
 public class Fuehrerschein implements ModInitializer {
 	public static final String TYPE_GHAST = "ghast";
 	public static final String TYPE_ELYTRA = "elytra";
 
 	private static final int MAX_ERRORS = 3;
-	private static final int HIT_COOLDOWN_TICKS = 30;
+	private static final int HIT_COOLDOWN_TICKS = 10;
 	private static final int DIALOG_COOLDOWN_TICKS = 100;
+	private static final int COURSE_ROCKETS = 10;
+
+	/** Zusätzliches Tempo des Happy Ghast: +150 % im Parcours (= 2,5-faches Tempo), +25 % beim normalen Fliegen. */
+	private static final double COURSE_SPEED_EXTRA = 1.5;
+	private static final double NORMAL_SPEED_EXTRA = 0.25;
 
 	private static final Licenses LICENSES = new Licenses();
 	private static final Map<UUID, Session> SESSIONS = new HashMap<>();
 	private static final Map<UUID, Long> LAST_DIALOG = new HashMap<>();
+	private static final Map<UUID, Double> BOOSTED = new HashMap<>();
 
 	/** Zustand eines Spielers, der gerade den Parcours fliegt. */
 	private static final class Session {
 		final String type;
 		final String tag;
+		final CourseBuilder course;
 		int errors = 0;
 		long lastHitTick = 0;
 		long startTick = 0;
 		boolean awaitingChoice = false;
+		boolean touching = false;
 
 		double retX, retY, retZ;
 		float retYRot, retXRot;
@@ -56,8 +71,13 @@ public class Fuehrerschein implements ModInitializer {
 		ItemStack savedChest = ItemStack.EMPTY;
 		boolean prevInvulnerable = false;
 
+		/** Die eigenen Feuerwerksraketen des Spielers, die für den Elytra-Kurs weggelegt werden. */
+		final List<Integer> stashSlots = new ArrayList<>();
+		final List<ItemStack> stashStacks = new ArrayList<>();
+
 		Session(String type, UUID id) {
 			this.type = type;
+			this.course = CourseBuilder.forType(type);
 			this.tag = "fs" + id.toString().replace("-", "");
 		}
 	}
@@ -74,24 +94,31 @@ public class Fuehrerschein implements ModInitializer {
 						.then(Commands.literal("status").executes(c -> cmdStatus(c.getSource())))
 						.then(Commands.literal("zuruecksetzen").executes(c -> cmdReset(c.getSource())))));
 
-		ServerLifecycleEvents.SERVER_STARTED.register(server ->
-				LICENSES.load(server.getWorldPath(LevelResource.ROOT).resolve("fuehrerschein_lizenzen.txt")));
+		ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+			LICENSES.load(server.getWorldPath(LevelResource.ROOT).resolve("fuehrerschein_lizenzen.txt"));
+			// Statischer Zustand überlebt im Einzelspieler den Weltwechsel, deshalb hier zurücksetzen.
+			CourseBuilder.resetAll();
+			BOOSTED.clear();
+			LAST_DIALOG.clear();
+			SESSIONS.clear();
+		});
 
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
 			for (ServerPlayer p : server.getPlayerList().getPlayers()) {
 				Session s = SESSIONS.get(p.getUUID());
 				if (s != null) {
-					endSession(server, p, s);
+					endSession(server, p, s, false);
 				}
 			}
 			SESSIONS.clear();
+			BOOSTED.clear();
 		});
 
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
 			ServerPlayer p = handler.getPlayer();
 			Session s = SESSIONS.get(p.getUUID());
 			if (s != null) {
-				endSession(server, p, s);
+				endSession(server, p, s, false);
 			}
 			LAST_DIALOG.remove(p.getUUID());
 		});
@@ -107,8 +134,12 @@ public class Fuehrerschein implements ModInitializer {
 			Session s = SESSIONS.get(p.getUUID());
 			if (s == null) {
 				checkLicense(server, p, now);
+				applySpeed(server, p, false);
 			} else {
 				courseTick(server, p, s, now);
+				if (SESSIONS.containsKey(p.getUUID())) {
+					applySpeed(server, p, true);
+				}
 			}
 		}
 	}
@@ -149,9 +180,11 @@ public class Fuehrerschein implements ModInitializer {
 			return;
 		}
 		Entity mover = p.getVehicle() != null ? p.getVehicle() : p;
-		double dx = mover.getX() - CourseBuilder.START_X;
+		double mx = mover.getX();
+		double my = mover.getY();
+		double mz = mover.getZ();
 
-		if (dx >= CourseBuilder.FINISH_DX) {
+		if (s.course.atFinish(mx, my, mz)) {
 			finish(server, p, s);
 			return;
 		}
@@ -163,16 +196,48 @@ public class Fuehrerschein implements ModInitializer {
 			return;
 		}
 
-		// Runtergefallen -> Fehler und zurueck zum Start.
-		if (mover.getY() < CourseBuilder.BASE_Y - 45) {
+		// Aus der Röhre gefallen -> Fehler und zurück zum Start.
+		if (my < CourseBuilder.BASE_Y - 70) {
 			addError(server, p, s, now, true);
 			return;
 		}
 
-		// Kollision mit einer Wand (nicht direkt am Start).
-		if (dx > 20 && (mover.horizontalCollision || mover.verticalCollision) && now - s.lastHitTick >= HIT_COOLDOWN_TICKS) {
+		// Elytra-Kurs: Gelandet (nicht auf der Startplattform) heißt, der Versuch ist vorbei -> Fehler und zurück zum Start.
+		if (s.type.equals(TYPE_ELYTRA) && now - s.startTick > 20 && p.onGround()
+				&& !s.course.onStartPlatform(p.getX(), p.getZ())) {
+			addError(server, p, s, now, true);
+			return;
+		}
+
+		// Berührung mit Tor oder Röhrenwand: Prüfung der Hitbox gegen Blöcke (nicht direkt am Start).
+		boolean touching = !s.course.nearStart(mx, my, mz) && touchesCourse(mover);
+		if (touching && !s.touching && now - s.lastHitTick >= HIT_COOLDOWN_TICKS) {
 			addError(server, p, s, now, false);
 		}
+		s.touching = touching;
+	}
+
+	/** Berührt die (leicht vergrößerte) Hitbox einen Block? Im Parcours ist alles außer Luft Teil des Kurses. */
+	private static boolean touchesCourse(Entity e) {
+		AABB box = e.getBoundingBox().inflate(0.12);
+		int x0 = Mth.floor(box.minX);
+		int x1 = Mth.floor(box.maxX);
+		int y0 = Mth.floor(box.minY);
+		int y1 = Mth.floor(box.maxY);
+		int z0 = Mth.floor(box.minZ);
+		int z1 = Mth.floor(box.maxZ);
+		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+		for (int x = x0; x <= x1; x++) {
+			for (int y = y0; y <= y1; y++) {
+				for (int z = z0; z <= z1; z++) {
+					pos.set(x, y, z);
+					if (!e.level().getBlockState(pos).isAir()) {
+						return true;
+					}
+				}
+			}
+		}
+		return false;
 	}
 
 	private void addError(MinecraftServer server, ServerPlayer p, Session s, long now, boolean resetToStart) {
@@ -199,15 +264,36 @@ public class Fuehrerschein implements ModInitializer {
 		LICENSES.grant(p.getUUID(), s.type);
 		String type = s.type;
 		int errors = s.errors;
-		endSession(server, p, s);
+		endSession(server, p, s, true);
 		String what = type.equals(TYPE_GHAST) ? "Happy Ghast" : "Elytra";
 		p.sendSystemMessage(Component.literal("Bestanden! Mit " + errors + " Fehler(n) hast du den Führerschein für "
-				+ what + " geschafft. Du darfst jetzt fliegen."));
+				+ what + " geschafft. Du darfst jetzt fliegen."
+				+ (type.equals(TYPE_ELYTRA) ? " Übrige Raketen gehören dir, deine alten bekommst du zurück." : "")));
+	}
+
+	// ------------------------------------------------------------------ Tempo
+
+	/** Stellt das Tempo des Happy Ghast ein, auf dem der Spieler sitzt: im Parcours 2,5-fach, sonst +25 %. */
+	private static void applySpeed(MinecraftServer server, ServerPlayer p, boolean inCourse) {
+		Entity v = p.getVehicle();
+		if (!(v instanceof HappyGhast)) {
+			return;
+		}
+		double extra = inCourse ? COURSE_SPEED_EXTRA : NORMAL_SPEED_EXTRA;
+		Double current = BOOSTED.get(v.getUUID());
+		if (current != null && Double.compare(current, extra) == 0) {
+			return;
+		}
+		String id = v.getUUID().toString();
+		run(server, "attribute " + id + " minecraft:flying_speed modifier remove fuehrerschein:boost");
+		run(server, "attribute " + id + " minecraft:flying_speed modifier add fuehrerschein:boost " + extra
+				+ " add_multiplied_total");
+		BOOSTED.put(v.getUUID(), extra);
 	}
 
 	// ------------------------------------------------------------------ Befehle
 
-	private int cmdStart(CommandSourceStack src, String type) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+	private int cmdStart(CommandSourceStack src, String type) throws CommandSyntaxException {
 		ServerPlayer p = src.getPlayerOrException();
 		type = type.toLowerCase(Locale.ROOT);
 		if (!type.equals(TYPE_GHAST) && !type.equals(TYPE_ELYTRA)) {
@@ -221,13 +307,13 @@ public class Fuehrerschein implements ModInitializer {
 		MinecraftServer server = src.getServer();
 		Session existing = SESSIONS.get(p.getUUID());
 		if (existing != null) {
-			endSession(server, p, existing);
+			endSession(server, p, existing, false);
 		}
 		startSession(server, p, type);
 		return 1;
 	}
 
-	private int cmdRestart(CommandSourceStack src) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+	private int cmdRestart(CommandSourceStack src) throws CommandSyntaxException {
 		ServerPlayer p = src.getPlayerOrException();
 		Session s = SESSIONS.get(p.getUUID());
 		if (s == null) {
@@ -241,19 +327,19 @@ public class Fuehrerschein implements ModInitializer {
 		return 1;
 	}
 
-	private int cmdAbort(CommandSourceStack src) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+	private int cmdAbort(CommandSourceStack src) throws CommandSyntaxException {
 		ServerPlayer p = src.getPlayerOrException();
 		Session s = SESSIONS.get(p.getUUID());
 		if (s == null) {
 			src.sendFailure(Component.literal("Du fliegst gerade keinen Parcours."));
 			return 0;
 		}
-		endSession(src.getServer(), p, s);
+		endSession(src.getServer(), p, s, false);
 		src.sendSuccess(() -> Component.literal("Parcours abgebrochen."), false);
 		return 1;
 	}
 
-	private int cmdStatus(CommandSourceStack src) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+	private int cmdStatus(CommandSourceStack src) throws CommandSyntaxException {
 		ServerPlayer p = src.getPlayerOrException();
 		boolean g = LICENSES.has(p.getUUID(), TYPE_GHAST);
 		boolean e = LICENSES.has(p.getUUID(), TYPE_ELYTRA);
@@ -262,7 +348,7 @@ public class Fuehrerschein implements ModInitializer {
 		return 1;
 	}
 
-	private int cmdReset(CommandSourceStack src) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+	private int cmdReset(CommandSourceStack src) throws CommandSyntaxException {
 		ServerPlayer p = src.getPlayerOrException();
 		LICENSES.clear(p.getUUID());
 		src.sendSuccess(() -> Component.literal("Deine Führerscheine wurden zurückgesetzt (zum Testen)."), false);
@@ -283,7 +369,7 @@ public class Fuehrerschein implements ModInitializer {
 		s.retDim = dimensionOf(p);
 		s.prevInvulnerable = p.isInvulnerable();
 
-		CourseBuilder.ensureBuilt(server.overworld());
+		s.course.ensureBuilt(server.overworld());
 
 		p.setInvulnerable(true);
 		if (type.equals(TYPE_ELYTRA)) {
@@ -293,19 +379,32 @@ public class Fuehrerschein implements ModInitializer {
 				s.savedChest = chest.copy();
 				p.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.ELYTRA));
 			}
-			run(server, "give " + name(p) + " minecraft:firework_rocket[minecraft:custom_data={fs:1b}] 64");
+			// Alle eigenen Feuerwerksraketen weglegen; es gibt nur die 10 Raketen aus dem Kurs.
+			Inventory inv = p.getInventory();
+			for (int i = 0; i < inv.getContainerSize(); i++) {
+				ItemStack it = inv.getItem(i);
+				if (it.is(Items.FIREWORK_ROCKET)) {
+					s.stashSlots.add(i);
+					s.stashStacks.add(it.copy());
+					inv.setItem(i, ItemStack.EMPTY);
+				}
+			}
 		}
 
 		SESSIONS.put(p.getUUID(), s);
 		spawnAtStart(server, p, s);
-		p.sendSystemMessage(Component.literal("Parcours gestartet! Fliege durch die Löcher der Wände."
-				+ "Bei " + MAX_ERRORS + " Fehlern ist der Versuch vorbei."));
+		String hint = type.equals(TYPE_ELYTRA)
+				? " Du hast " + COURSE_ROCKETS + " Raketen (Stufe 2), damit musst du es schaffen."
+				: "";
+		p.sendSystemMessage(Component.literal("Parcours gestartet! Fliege durch die Löcher der Tore. "
+				+ "Bei " + MAX_ERRORS + " Fehlern ist der Versuch vorbei." + hint));
 	}
 
 	private void spawnAtStart(MinecraftServer server, ServerPlayer p, Session s) {
+		s.touching = false;
 		String n = name(p);
-		double x = CourseBuilder.START_X + 0.5;
-		double z = CourseBuilder.START_Z + 0.5;
+		double x = s.course.startX() + 0.5;
+		double z = s.course.startZ() + 0.5;
 		double y = CourseBuilder.BASE_Y;
 
 		run(server, "kill @e[tag=" + s.tag + "]");
@@ -317,9 +416,21 @@ public class Fuehrerschein implements ModInitializer {
 					+ "drop_chances:{body:0.0f}}");
 			run(server, "ride " + n + " mount @e[tag=" + s.tag + ",limit=1]");
 		}
+
+		if (s.type.equals(TYPE_ELYTRA) && !s.awaitingChoice) {
+			// Bei jedem Start/Neustart wieder genau 10 frische Raketen (Antriebsstufe 2).
+			run(server, "clear " + n + " minecraft:firework_rocket[minecraft:custom_data~{fs:1b}]");
+			run(server, "give " + n + " minecraft:firework_rocket[minecraft:fireworks={flight_duration:2b},"
+					+ "minecraft:custom_data={fs:1b}] " + COURSE_ROCKETS);
+		}
 	}
 
-	private void endSession(MinecraftServer server, ServerPlayer p, Session s) {
+	/**
+	 * Beendet den Parcours: räumt auf, gibt die eigenen Raketen zurück und teleportiert zurück.
+	 *
+	 * @param keepCourseRockets true bei bestandenem Kurs: übrige Kurs-Raketen darf der Spieler behalten
+	 */
+	private void endSession(MinecraftServer server, ServerPlayer p, Session s, boolean keepCourseRockets) {
 		SESSIONS.remove(p.getUUID());
 		run(server, "kill @e[tag=" + s.tag + "]");
 		p.setInvulnerable(s.prevInvulnerable);
@@ -327,7 +438,20 @@ public class Fuehrerschein implements ModInitializer {
 			p.setItemSlot(EquipmentSlot.CHEST, s.savedChest);
 		}
 		if (s.type.equals(TYPE_ELYTRA)) {
-			run(server, "clear " + name(p) + " minecraft:firework_rocket[minecraft:custom_data~{fs:1b}]");
+			if (!keepCourseRockets) {
+				run(server, "clear " + name(p) + " minecraft:firework_rocket[minecraft:custom_data~{fs:1b}]");
+			}
+			// Eigene Raketen zurückgeben (zuerst in den ursprünglichen Platz, sonst irgendwohin, sonst auf den Boden).
+			Inventory inv = p.getInventory();
+			for (int k = 0; k < s.stashStacks.size(); k++) {
+				int slot = s.stashSlots.get(k);
+				ItemStack st = s.stashStacks.get(k);
+				if (inv.getItem(slot).isEmpty()) {
+					inv.setItem(slot, st);
+				} else if (!inv.add(st)) {
+					p.drop(st, false);
+				}
+			}
 		}
 		run(server, "execute in " + s.retDim + " run tp " + name(p) + " " + fmt(s.retX) + " " + fmt(s.retY) + " "
 				+ fmt(s.retZ) + " " + fmt(s.retYRot) + " " + fmt(s.retXRot));
@@ -353,7 +477,7 @@ public class Fuehrerschein implements ModInitializer {
 		return "minecraft:overworld";
 	}
 
-	/** Fuehrt einen Befehl mit Server-Rechten aus, ohne Chat-Ausgabe. */
+	/** Führt einen Befehl mit Server-Rechten aus, ohne Chat-Ausgabe. */
 	private static void run(MinecraftServer server, String command) {
 		server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), command);
 	}
