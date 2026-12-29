@@ -2,7 +2,7 @@ name: build
 
 on:
   push:
-    branches: [main]
+    branches: [enterhaken]
   pull_request:
   workflow_dispatch:
 
@@ -32,22 +32,24 @@ jobs:
           gradle build --no-daemon --console=plain 2>&1 | tee build.log
           exit ${PIPESTATUS[0]}
 
-      - name: Log in Branch ci-log schreiben
+      - name: Log in Branch ci-log-enterhaken schreiben
         if: github.event_name == 'push'
         shell: bash {0}
         run: |
           mkdir -p /tmp/cilog && cd /tmp/cilog
           git init -q
-          git checkout -q -b ci-log
+          git checkout -q -b ci-log-enterhaken
           {
             echo "commit: ${GITHUB_SHA}"
             echo "ergebnis: ${{ steps.build.outcome }}"
+            echo "-----"
+            grep -E 'error:|symbol:|location:' "$GITHUB_WORKSPACE/build.log" | head -n 60
             echo "-----"
             grep -vE '^\s+at |^\s*$' "$GITHUB_WORKSPACE/build.log" | tail -n 150
           } > log.txt
           git add log.txt
           git -c user.name=ci -c user.email=ci@example.com commit -q -m "Build-Log ${GITHUB_SHA}"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-log
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-log-enterhaken
 
       - name: Build-Ergebnis erzwingen
         if: steps.build.outcome == 'failure'
@@ -56,16 +58,16 @@ jobs:
       - name: Upload jar
         uses: actions/upload-artifact@v4
         with:
-          name: fuehrerschein-jar
+          name: hakenschwung-jar
           path: |
             build/libs/*.jar
             !build/libs/*-sources.jar
 
       - name: Jar als Release veröffentlichen
-        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        if: github.ref == 'refs/heads/enterhaken' && github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           JAR=$(ls build/libs/*.jar | grep -v sources | head -1)
-          gh release delete latest --yes --cleanup-tag || true
-          gh release create latest "$JAR" --title "Neuester Build" --notes "Automatisch gebaute Jar. In den mods-Ordner legen (Fabric Loader und Fabric API für 26.2 nötig)."
+          gh release delete hakenschwung --yes --cleanup-tag || true
+          gh release create hakenschwung "$JAR" --latest=false --target "$GITHUB_SHA" --title "Hakenschwung" --notes "Automatisch gebaute Jar. In den mods-Ordner legen (Fabric Loader und Fabric API für 26.2 nötig)."
