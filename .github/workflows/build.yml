@@ -32,6 +32,20 @@ jobs:
           gradle build --no-daemon --console=plain 2>&1 | tee build.log
           exit ${PIPESTATUS[0]}
 
+      - name: Server-Starttest
+        id: smoke
+        continue-on-error: true
+        if: steps.build.outcome == 'success'
+        shell: bash {0}
+        run: |
+          mkdir -p run && echo eula=true > run/eula.txt
+          timeout 240 gradle runServer --no-daemon --console=plain > server.log 2>&1
+          {
+            echo "===== SERVERTEST"
+            grep -E 'Done \(|waidwerk|ERROR|Exception|Caused by|Loaded [0-9]+ (recipes|advancements)' server.log | head -40
+          } >> build.log
+          grep -q 'Done (' server.log
+
       - name: Log in Branch ci-log schreiben
         if: github.event_name == 'push'
         shell: bash {0}
@@ -41,7 +55,7 @@ jobs:
           git checkout -q -b ci-log
           {
             echo "commit: ${GITHUB_SHA}"
-            echo "ergebnis: ${{ steps.build.outcome }}"
+            echo "ergebnis: ${{ steps.build.outcome }} / serverstart: ${{ steps.smoke.outcome }}"
             echo "-----"
             grep -vE '^\s+at |^\s*$' "$GITHUB_WORKSPACE/build.log" | tail -n 150
           } > log.txt
@@ -50,7 +64,7 @@ jobs:
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-log
 
       - name: Build-Ergebnis erzwingen
-        if: steps.build.outcome == 'failure'
+        if: steps.build.outcome == 'failure' || steps.smoke.outcome == 'failure'
         run: exit 1
 
       - name: Upload jar
