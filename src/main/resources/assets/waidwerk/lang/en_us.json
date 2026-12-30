@@ -1,0 +1,13 @@
+{
+  "item.waidwerk.dagger": "Hunting Dagger",
+  "item.waidwerk.carcass": "Carcass",
+  "item.waidwerk.pelt_of": "Pelt Rug (%s)",
+  "item.waidwerk.trophy_of": "Hunting Trophy (%s)",
+  "block.waidwerk.pelt_rug": "Pelt Rug",
+  "block.waidwerk.trophy": "Hunting Trophy",
+  "hud.waidwerk": "Stamina %s | Noise: %s",
+  "hud.waidwerk.noise.silent": "silent",
+  "hud.waidwerk.noise.quiet": "quiet",
+  "hud.waidwerk.noise.normal": "normal",
+  "hud.waidwerk.noise.loud": "loud"
+}

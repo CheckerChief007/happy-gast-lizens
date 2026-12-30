@@ -1,0 +1,13 @@
+{
+  "item.waidwerk.dagger": "Jagddolch",
+  "item.waidwerk.carcass": "Beute",
+  "item.waidwerk.pelt_of": "Fellteppich (%s)",
+  "item.waidwerk.trophy_of": "Jagdtrophäe (%s)",
+  "block.waidwerk.pelt_rug": "Fellteppich",
+  "block.waidwerk.trophy": "Jagdtrophäe",
+  "hud.waidwerk": "Ausdauer %s | Lärm: %s",
+  "hud.waidwerk.noise.silent": "still",
+  "hud.waidwerk.noise.quiet": "leise",
+  "hud.waidwerk.noise.normal": "hörbar",
+  "hud.waidwerk.noise.loud": "laut"
+}

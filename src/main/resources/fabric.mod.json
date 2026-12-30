@@ -1,19 +1,13 @@
 {
-	"schemaVersion": 1,
-	"id": "fuehrerschein",
-	"version": "${version}",
-	"name": "Führerschein",
-	"description": "Ohne Führerschein kein Happy Ghast und keine Elytra: Bestehe den Flugparcours, um fliegen zu dürfen.",
-	"authors": ["felixpeintner-bot"],
-	"license": "MIT",
-	"environment": "*",
-	"entrypoints": {
-		"main": ["com.fuehrerschein.Fuehrerschein"]
-	},
-	"depends": {
-		"fabricloader": ">=0.19.0",
-		"minecraft": "~26.2",
-		"java": ">=25",
-		"fabric-api": "*"
-	}
+  "schemaVersion": 1,
+  "id": "waidwerk",
+  "version": "${version}",
+  "name": "Waidwerk",
+  "description": "Jagen mit Bogen und Dolch: Schwachstellen, Ausdauer, Laerm und Trophaeen.",
+  "authors": ["Felix"],
+  "license": "All-Rights-Reserved",
+  "icon": "assets/waidwerk/icon.png",
+  "environment": "*",
+  "entrypoints": { "main": ["at.felix.waidwerk.Waidwerk"] },
+  "depends": { "fabricloader": ">=0.20.1", "minecraft": "26.2", "fabric-api": "*", "java": ">=25" }
 }
