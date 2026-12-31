@@ -16,9 +16,12 @@ jobs:
       - run: |
           gradle build --no-daemon -q || true
           mkdir /tmp/o
-          find ~/.gradle .gradle -name '*.jar' | grep -Ei 'minecraft|fabric-(rendering|networking|data-attachment|client-gametest|key)' | grep -v sources > /tmp/o/jars.txt
-          CP=$(tr '\n' ':' < /tmp/o/jars.txt)
-          for j in $(grep -i minecraft /tmp/o/jars.txt); do unzip -l $j | awk '{print $4}' | grep '\.class$'; done | sort -u | grep -Ei 'gui/(Hud|Gui|GuiGraphics)|LivingEntityRenderer|LivingEntityRenderState|DeltaTracker|GameRenderer|/Camera|DeathProtection|SubmitNodeCollector' > /tmp/o/classes.txt
-          for c in net.minecraft.client.gui.Gui net.minecraft.client.gui.Hud net.minecraft.client.gui.GuiGraphicsExtractor net.minecraft.client.renderer.entity.LivingEntityRenderer net.minecraft.client.renderer.entity.state.LivingEntityRenderState net.minecraft.client.Camera net.minecraft.client.renderer.GameRenderer net.minecraft.client.Minecraft; do javap -cp "$CP" $c >> /tmp/o/javap.txt 2>&1; done
-          for j in $(grep -E 'fabric-(rendering-v1|data-attachment|client-gametest|networking-api)' /tmp/o/jars.txt); do unzip -l $j | awk '{print $4}' | grep -E '(api)/.*\.class$' | sed 's/\.class$//' | tr / . | while read c; do case $c in *hud*|*Hud*|*Attachment*|*gametest*|*Networking|*PayloadTypeRegistry) javap -cp "$CP" "$c" >> /tmp/o/fabric.txt 2>&1;; esac; done; done
+          J=$(find ~/.gradle .gradle -name 'minecraft-merged*.jar' | head -1)
+          C=$(find ~/.gradle .gradle -name 'minecraft-client.jar' | head -1)
+          CP=$(find ~/.gradle .gradle -name '*.jar' | grep -v sources | tr '\n' ':')
+          javap -p -cp "$CP" net.minecraft.client.Camera net.minecraft.client.renderer.GameRenderer net.minecraft.client.renderer.entity.state.EntityRenderState > /tmp/o/priv.txt
+          unzip -l $C | awk '{print $4}' | grep -E 'textures/entity/(cow|pig|sheep|chicken|rabbit)/|post_effect/|shaders/post/' > /tmp/o/assets.txt
+          for f in $(grep post_effect /tmp/o/assets.txt) $(grep color_convolve /tmp/o/assets.txt); do echo "=== $f"; unzip -p $C $f; echo; done > /tmp/o/post.txt
+          unzip -l $J | awk '{print $4}' | grep -E 'client/model/.*(Cow|Pig|Sheep|Chicken|Rabbit|Quadruped)' > /tmp/o/modelnames.txt
+          for m in $(grep -v '\$' /tmp/o/modelnames.txt | grep -vE 'Baby|Fur' | sed 's/\.class$//' | tr / .); do echo "=== $m"; javap -c -cp "$CP" $m | grep -E 'static|texOffs|addBox|float |const|push|String|offset' ; done > /tmp/o/models.txt 2>&1
           cd /tmp/o && git init -q && git checkout -qb probe-out && git add . && git -c user.name=ci -c user.email=ci@example.com commit -qm o && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" probe-out
