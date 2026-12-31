@@ -33,8 +33,11 @@ public class HuntTest implements FabricClientGameTest {
                 var level = (net.minecraft.server.level.ServerLevel) player.level();
                 var cow = level.getEntitiesOfClass(Animal.class, player.getBoundingBox().inflate(10)).get(0);
                 var heart = at.felix.waidwerk.Zones.red(cow, cow.position(), cow.yBodyRot).get(1);
+                var d = heart.add(0, 0.05, 0).subtract(player.getEyePosition());
+                double yaw = Math.toDegrees(Math.atan2(-d.x, d.z));
+                double pitch = -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z)));
                 s.getCommands().performPrefixedCommand(s.createCommandSourceStack(), String.format(java.util.Locale.ROOT,
-                        "execute as @a at @s run tp @s ~ ~ ~ facing %.3f %.3f %.3f", heart.x, heart.y + 0.05, heart.z));
+                        "execute as @a at @s run tp @s ~ ~ ~ %.3f %.3f", yaw, pitch));
             });
             context.waitTicks(10);
             context.getInput().holdMouse(1);
@@ -46,7 +49,8 @@ public class HuntTest implements FabricClientGameTest {
                 var level = (net.minecraft.server.level.ServerLevel) player.level();
                 var cows = level.getEntitiesOfClass(Animal.class, player.getBoundingBox().inflate(10));
                 if (cows.isEmpty() || !cows.get(0).hasAttached(Content.CORPSE)) {
-                    throw new AssertionError("Herzschuss hat das Tier nicht erlegt");
+                    throw new AssertionError("Herzschuss hat das Tier nicht erlegt: "
+                            + (cows.isEmpty() ? "Tier weg" : "Leben " + cows.get(0).getHealth()));
                 }
             });
             server.runCommand("item replace entity @a weapon.mainhand with waidwerk:dagger");
