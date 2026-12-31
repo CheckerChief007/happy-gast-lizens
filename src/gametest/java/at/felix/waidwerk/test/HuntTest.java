@@ -26,18 +26,30 @@ public class HuntTest implements FabricClientGameTest {
             context.takeScreenshot("2-fokus");
             context.getInput().releaseShift();
 
-            server.runCommand("item replace entity @a weapon.mainhand with waidwerk:dagger");
-            server.runCommand("execute as @a at @s run tp @s ~ ~ ~2.8 0 40");
-            context.waitTicks(10);
+            // Echter Bogenschuss auf den roten Herzpunkt
+            server.runCommand("give @a minecraft:arrow 4");
             server.runOnServer(s -> {
                 var player = s.getPlayerList().getPlayers().get(0);
                 var level = (net.minecraft.server.level.ServerLevel) player.level();
-                for (Animal a : level.getEntitiesOfClass(Animal.class, player.getBoundingBox().inflate(10))) {
-                    a.setNoAi(false);
-                    a.hurtServer(level, level.damageSources().playerAttack(player), 1000);
+                var cow = level.getEntitiesOfClass(Animal.class, player.getBoundingBox().inflate(10)).get(0);
+                var heart = at.felix.waidwerk.Zones.red(cow, cow.position(), cow.yBodyRot).get(1);
+                s.getCommands().performPrefixedCommand(s.createCommandSourceStack(), String.format(java.util.Locale.ROOT,
+                        "execute as @a at @s run tp @s ~ ~ ~ facing %.3f %.3f %.3f", heart.x, heart.y + 0.05, heart.z));
+            });
+            context.waitTicks(10);
+            context.getInput().holdMouse(1);
+            context.waitTicks(25);
+            context.getInput().releaseMouse(1);
+            context.waitTicks(60);
+            server.runOnServer(s -> {
+                var player = s.getPlayerList().getPlayers().get(0);
+                var level = (net.minecraft.server.level.ServerLevel) player.level();
+                var cows = level.getEntitiesOfClass(Animal.class, player.getBoundingBox().inflate(10));
+                if (cows.isEmpty() || !cows.get(0).hasAttached(Content.CORPSE)) {
+                    throw new AssertionError("Herzschuss hat das Tier nicht erlegt");
                 }
             });
-            context.waitTicks(40);
+            server.runCommand("item replace entity @a weapon.mainhand with waidwerk:dagger");
             server.runCommand("execute as @a at @e[type=minecraft:cow,limit=1] run tp @s ~ ~ ~-2 0 32");
             context.waitTicks(20);
             context.takeScreenshot("3-beute");
@@ -56,7 +68,7 @@ public class HuntTest implements FabricClientGameTest {
 
             // Ausstellung: Wand mit Trophaeen, davor Koepfe und Teppiche
             server.runCommand("kill @e[type=!player]");
-            server.runCommand("execute as @a at @s run tp @s ~20 ~ ~ 0 22");
+            server.runCommand("execute as @a at @s run tp @s ~20 ~ ~-1 0 8");
             server.runCommand("execute at @a run fill ~-4 ~ ~5 ~4 ~3 ~5 minecraft:spruce_planks");
             String[] species = {"cow", "pig", "sheep", "chicken", "rabbit", "other"};
             for (int i = 0; i < species.length; i++) {
