@@ -16,12 +16,8 @@ jobs:
       - run: |
           gradle build --no-daemon -q || true
           mkdir /tmp/o
-          J=$(find ~/.gradle .gradle -name 'minecraft-merged*.jar' | head -1)
           C=$(find ~/.gradle .gradle -name 'minecraft-client.jar' | head -1)
           CP=$(find ~/.gradle .gradle -name '*.jar' | grep -v sources | tr '\n' ':')
-          javap -p -cp "$CP" net.minecraft.client.Camera net.minecraft.client.renderer.GameRenderer net.minecraft.client.renderer.entity.state.EntityRenderState > /tmp/o/priv.txt
-          unzip -l $C | awk '{print $4}' | grep -E 'textures/entity/(cow|pig|sheep|chicken|rabbit)/|post_effect/|shaders/post/' > /tmp/o/assets.txt
-          for f in $(grep post_effect /tmp/o/assets.txt) $(grep color_convolve /tmp/o/assets.txt); do echo "=== $f"; unzip -p $C $f; echo; done > /tmp/o/post.txt
-          unzip -l $J | awk '{print $4}' | grep -E 'client/model/.*(Cow|Pig|Sheep|Chicken|Rabbit|Quadruped)' > /tmp/o/modelnames.txt
-          for m in $(grep -v '\$' /tmp/o/modelnames.txt | grep -vE 'Baby|Fur' | sed 's/\.class$//' | tr / .); do echo "=== $m"; javap -c -cp "$CP" $m | grep -E 'static|texOffs|addBox|float |const|push|String|offset' ; done > /tmp/o/models.txt 2>&1
+          for t in cow/cow_temperate pig/pig_temperate sheep/sheep chicken/chicken_temperate rabbit/rabbit_brown; do unzip -p $C assets/minecraft/textures/entity/$t.png | python3 -c "import sys,struct;d=sys.stdin.buffer.read();print('$t',struct.unpack('>II',d[16:24]))" >> /tmp/o/sizes.txt; done
+          for m in animal.cow.CowModel animal.pig.PigModel animal.sheep.SheepModel animal.chicken.AdultChickenModel animal.rabbit.AdultRabbitModel; do echo "=== $m"; javap -c -cp "$CP" net.minecraft.client.model.$m | grep -E 'String |texOffs|addBox|bipush|iconst|sipush|float |PartPose' | sed 's/.*\/\/ \(Method .*\/\)\?//; s/:(.*//'; done > /tmp/o/models.txt
           cd /tmp/o && git init -q && git checkout -qb probe-out && git add . && git -c user.name=ci -c user.email=ci@example.com commit -qm o && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" probe-out
