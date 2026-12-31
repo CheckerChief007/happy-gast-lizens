@@ -1,0 +1,5 @@
+cow/cow_temperate (64, 64)
+pig/pig_temperate (64, 64)
+sheep/sheep (64, 32)
+chicken/chicken_temperate (64, 32)
+rabbit/rabbit_brown (64, 64)

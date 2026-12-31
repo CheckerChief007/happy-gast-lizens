@@ -1,0 +1,434 @@
+=== animal.cow.CowModel
+         5: bipush        64
+         7: bipush        64
+String head
+        19: iconst_0
+        20: iconst_0
+CubeListBuilder;
+float -4.0f
+float -4.0f
+float -6.0f
+float 8.0f
+float 8.0f
+float 6.0f
+CubeListBuilder;
+        39: iconst_1
+        40: bipush        33
+CubeListBuilder;
+float -3.0f
+float -7.0f
+float 6.0f
+float 3.0f
+CubeListBuilder;
+        58: bipush        22
+        60: iconst_0
+CubeListBuilder;
+String right_horn
+float -5.0f
+float -5.0f
+float -5.0f
+float 3.0f
+CubeListBuilder;
+        79: bipush        22
+        81: iconst_0
+CubeListBuilder;
+String left_horn
+float 4.0f
+float -5.0f
+float -5.0f
+float 3.0f
+CubeListBuilder;
+float 4.0f
+float -8.0f
+PartPose;
+PartDefinition;
+String body
+       118: bipush        18
+       120: iconst_4
+CubeListBuilder;
+float -6.0f
+float -10.0f
+float -7.0f
+float 12.0f
+float 18.0f
+float 10.0f
+CubeListBuilder;
+       139: bipush        52
+       141: iconst_0
+CubeListBuilder;
+float -2.0f
+float -8.0f
+float 4.0f
+float 6.0f
+CubeListBuilder;
+float 5.0f
+float 1.5707964f
+PartPose;
+PartDefinition;
+       179: iconst_0
+       180: bipush        16
+CubeListBuilder;
+float -2.0f
+float -2.0f
+float 4.0f
+float 12.0f
+float 4.0f
+CubeListBuilder;
+       203: iconst_0
+       204: bipush        16
+CubeListBuilder;
+float -2.0f
+float -2.0f
+float 4.0f
+float 12.0f
+float 4.0f
+CubeListBuilder;
+String right_hind_leg
+float -4.0f
+float 12.0f
+float 7.0f
+PartPose;
+PartDefinition;
+String left_hind_leg
+float 4.0f
+float 12.0f
+float 7.0f
+PartPose;
+PartDefinition;
+String right_front_leg
+float -4.0f
+float 12.0f
+float -5.0f
+PartPose;
+PartDefinition;
+String left_front_leg
+float 4.0f
+float 12.0f
+float -5.0f
+PartPose;
+PartDefinition;
+         4: iconst_0
+float 8.0f
+float 6.0f
+String head
+=== animal.pig.PigModel
+         4: bipush        64
+         6: bipush        64
+         0: bipush        6
+         2: iconst_1
+         3: iconst_0
+String head
+        20: iconst_0
+        21: iconst_0
+CubeListBuilder;
+float -4.0f
+float -4.0f
+float -8.0f
+float 8.0f
+float 8.0f
+float 8.0f
+CubeListBuilder;
+        41: bipush        16
+        43: bipush        16
+CubeListBuilder;
+float -2.0f
+float -9.0f
+float 4.0f
+float 3.0f
+CubeListBuilder;
+float 12.0f
+float -6.0f
+PartPose;
+PartDefinition;
+         4: iconst_0
+float 4.0f
+float 4.0f
+String head
+=== animal.sheep.SheepModel
+         0: bipush        12
+         2: iconst_0
+         3: iconst_1
+String head
+        22: iconst_0
+        23: iconst_0
+CubeListBuilder;
+float -3.0f
+float -4.0f
+float -6.0f
+float 6.0f
+float 6.0f
+float 8.0f
+CubeListBuilder;
+float 6.0f
+float -8.0f
+PartPose;
+PartDefinition;
+String body
+        60: bipush        28
+        62: bipush        8
+CubeListBuilder;
+float -4.0f
+float -10.0f
+float -7.0f
+float 8.0f
+float 16.0f
+float 6.0f
+CubeListBuilder;
+float 5.0f
+float 1.5707964f
+PartPose;
+PartDefinition;
+        98: bipush        64
+       100: bipush        32
+float 9.0f
+=== animal.chicken.AdultChickenModel
+String head
+float 0.017453292f
+float 0.017453292f
+         5: bipush        64
+         7: bipush        32
+String head
+        19: iconst_0
+        20: iconst_0
+CubeListBuilder;
+float -2.0f
+float -6.0f
+float -2.0f
+float 4.0f
+float 6.0f
+float 3.0f
+CubeListBuilder;
+float 15.0f
+float -4.0f
+PartPose;
+PartDefinition;
+String beak
+        57: bipush        14
+        59: iconst_0
+CubeListBuilder;
+float -2.0f
+float -4.0f
+float -4.0f
+float 4.0f
+CubeListBuilder;
+Field net/minecraft/client/model/geom/PartPose.ZERO:Lnet/minecraft/client/model/geom/PartPose;
+PartDefinition;
+String red_thing
+        89: bipush        14
+        91: iconst_4
+CubeListBuilder;
+float -1.0f
+float -2.0f
+float -3.0f
+CubeListBuilder;
+Field net/minecraft/client/model/geom/PartPose.ZERO:Lnet/minecraft/client/model/geom/PartPose;
+PartDefinition;
+String body
+       120: iconst_0
+       121: bipush        9
+CubeListBuilder;
+float -3.0f
+float -4.0f
+float -3.0f
+float 6.0f
+float 8.0f
+float 6.0f
+CubeListBuilder;
+float 16.0f
+float 1.5707964f
+PartPose;
+PartDefinition;
+       159: bipush        26
+       161: iconst_0
+CubeListBuilder;
+float -1.0f
+float -3.0f
+float 3.0f
+float 5.0f
+float 3.0f
+CubeListBuilder;
+String right_leg
+float -2.0f
+float 19.0f
+PartPose;
+PartDefinition;
+String left_leg
+float 19.0f
+PartPose;
+PartDefinition;
+String right_wing
+       217: bipush        24
+       219: bipush        13
+CubeListBuilder;
+float -3.0f
+float 4.0f
+float 6.0f
+CubeListBuilder;
+float -4.0f
+float 13.0f
+PartPose;
+PartDefinition;
+String left_wing
+       254: bipush        24
+       256: bipush        13
+CubeListBuilder;
+float -1.0f
+float -3.0f
+float 4.0f
+float 6.0f
+CubeListBuilder;
+float 4.0f
+float 13.0f
+PartPose;
+PartDefinition;
+=== animal.rabbit.AdultRabbitModel
+String body
+        19: iconst_0
+        20: iconst_0
+CubeListBuilder;
+float -4.0f
+float -6.0f
+float -9.0f
+float 8.0f
+float 6.0f
+float 10.0f
+CubeListBuilder;
+float 23.0f
+float 4.0f
+float -0.3927f
+PartPose;
+PartDefinition;
+String tail
+        61: bipush        20
+        63: bipush        16
+CubeListBuilder;
+float -2.0f
+float -3.0084f
+float -1.0125f
+float 4.0f
+float 4.0f
+float 4.0f
+CubeListBuilder;
+float -4.9916f
+float 0.0125f
+PartPose;
+PartDefinition;
+String head
+       101: iconst_0
+       102: bipush        16
+CubeListBuilder;
+float -2.5f
+float -3.0f
+float -4.0f
+float 5.0f
+float 5.0f
+float 5.0f
+CubeListBuilder;
+float -5.2929f
+float -8.1213f
+float 0.3927f
+PartPose;
+PartDefinition;
+String left_ear
+       144: bipush        32
+       146: iconst_0
+CubeListBuilder;
+float -1.0f
+float -4.2929f
+float -0.1213f
+float 5.0f
+CubeListBuilder;
+float 1.5f
+float -3.7071f
+float -0.8787f
+PartPose;
+PartDefinition;
+String right_ear
+       182: bipush        26
+       184: iconst_0
+CubeListBuilder;
+float -1.0f
+float -4.2929f
+float -0.1213f
+float 5.0f
+CubeListBuilder;
+float -1.5f
+float -3.7071f
+float -0.8787f
+PartPose;
+PartDefinition;
+String frontlegs
+float -1.5349f
+float -6.3108f
+PartPose;
+PartDefinition;
+String right_front_leg
+       240: bipush        36
+       242: bipush        18
+CubeListBuilder;
+float -0.9f
+float -1.0f
+float -0.9f
+float 4.0f
+CubeListBuilder;
+float -2.0f
+float 1.9239f
+float 0.3827f
+float 0.3927f
+PartPose;
+PartDefinition;
+String left_front_leg
+       284: bipush        44
+       286: bipush        18
+CubeListBuilder;
+float -1.0f
+float -1.0f
+float -1.0f
+float 4.0f
+CubeListBuilder;
+float 1.9239f
+float 0.4827f
+float 0.3927f
+PartPose;
+PartDefinition;
+String backlegs
+float 23.0f
+float 4.0f
+PartPose;
+PartDefinition;
+String right_hind_leg
+float -3.0f
+float 0.5f
+PartPose;
+PartDefinition;
+String right_haunch
+       366: bipush        20
+       368: bipush        24
+CubeListBuilder;
+float -1.0f
+float -5.0f
+float 6.0f
+CubeListBuilder;
+float -0.5f
+float 0.3927f
+PartPose;
+PartDefinition;
+String left_hind_leg
+float 3.0f
+float 0.5f
+PartPose;
+PartDefinition;
+String left_haunch
+       427: bipush        36
+       429: bipush        24
+CubeListBuilder;
+float -1.0f
+float -5.0f
+float 6.0f
+CubeListBuilder;
+float -0.5f
+float -0.3927f
+PartPose;
+PartDefinition;
+       462: bipush        64
+       464: bipush        64
