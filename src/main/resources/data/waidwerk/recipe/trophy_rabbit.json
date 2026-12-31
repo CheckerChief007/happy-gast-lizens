@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "waidwerk:head_rabbit",
+    "#minecraft:planks",
+    "minecraft:stick"
+  ],
+  "result": {
+    "id": "waidwerk:trophy_rabbit",
+    "count": 1
+  }
+}

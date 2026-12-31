@@ -1,0 +1,41 @@
+package at.felix.waidwerk.mixin;
+
+import at.felix.waidwerk.Content;
+import at.felix.waidwerk.client.CorpseState;
+import at.felix.waidwerk.client.Focus;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.world.entity.LivingEntity;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(LivingEntityRenderer.class)
+public class LivingRendererMixin {
+    @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;F)V",
+            at = @At("TAIL"))
+    private void waidwerk$extract(LivingEntity entity, LivingEntityRenderState state, float partialTick, CallbackInfo ci) {
+        if (Focus.isTarget(entity)) state.outlineColor = 0xFFFFC43C;
+
+        Long died = entity.getAttached(Content.CORPSE);
+        float lift = 0;
+        if (died != null) {
+            // Umkippen wie beim normalen Tod, aber liegen bleiben
+            float progress = Math.clamp((entity.level().getGameTime() - died + partialTick) / 20.0F, 0, 1);
+            state.deathTime = 1 + progress * 19;
+            state.walkAnimationSpeed = 0;
+            state.yRot = 0;
+            state.xRot = 0;
+            lift = state.boundingBoxWidth * 0.5F * progress;
+        }
+        ((CorpseState) state).waidwerk$setLift(lift);
+    }
+
+    @Inject(method = "setupRotations", at = @At("HEAD"))
+    private void waidwerk$lift(LivingEntityRenderState state, PoseStack pose, float bodyRot, float scale, CallbackInfo ci) {
+        float lift = ((CorpseState) state).waidwerk$lift();
+        if (lift > 0) pose.translate(0.0F, lift, 0.0F);
+    }
+}

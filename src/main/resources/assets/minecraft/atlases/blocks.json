@@ -1,0 +1,24 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:single",
+      "resource": "minecraft:entity/cow/cow_temperate"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "minecraft:entity/pig/pig_temperate"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "minecraft:entity/sheep/sheep"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "minecraft:entity/chicken/chicken_temperate"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "minecraft:entity/rabbit/rabbit_brown"
+    }
+  ]
+}

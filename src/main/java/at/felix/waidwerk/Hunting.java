@@ -4,11 +4,20 @@ import java.util.*;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.component.DataComponents;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.animal.Animal;
@@ -40,9 +49,13 @@ public class Hunting {
         }
     }
 
+    private static final Set<Animal> CORPSES = new HashSet<>();
+    private static final Set<UUID> SKINNING = new HashSet<>();
+    private static final int CORPSE_LIFETIME = 20 * 60 * 5;
+
     static void register() {
         ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) -> {
-            if (blocked || !(entity instanceof Animal animal) || animal.isBaby()) return;
+            if (blocked || !(entity instanceof Animal animal) || !huntable(animal)) return;
             if (source.getDirectEntity() instanceof AbstractArrow arrow && arrow.getOwner() instanceof ServerPlayer) {
                 arrowHit(animal, arrow);
             } else if (source.getDirectEntity() instanceof ServerPlayer player
@@ -51,33 +64,88 @@ public class Hunting {
             }
         });
 
-        ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
-            boolean wounded = WOUNDS.containsKey(entity.getUUID());
+        // Gejagte Tiere verschwinden nicht, sondern bleiben liegen, bis man sie haeutet.
+        ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) -> {
+            if (!(entity instanceof Animal animal) || !huntable(animal)) return true;
             boolean byHunter = source.getEntity() instanceof ServerPlayer p
-                    && (p.getMainHandItem().is(Content.DAGGER) || p.getMainHandItem().getItem() instanceof BowItem);
-            if (!(entity instanceof Animal animal) || animal.isBaby() || !(wounded || byHunter)) return;
-            if (!(animal.level() instanceof ServerLevel level)) return;
-            ItemStack carcass = new ItemStack(Content.CARCASS);
-            carcass.set(DataComponents.ITEM_NAME, animal.getType().getDescription());
-            level.addFreshEntity(new ItemEntity(level, animal.getX(), animal.getY() + 0.3, animal.getZ(), carcass));
+                    && (p.getMainHandItem().is(Content.DAGGER) || p.getMainHandItem().getItem() instanceof BowItem
+                        || source.getDirectEntity() instanceof AbstractArrow);
+            if (!byHunter && !WOUNDS.containsKey(animal.getUUID())) return true;
+            makeCorpse(animal);
+            return false;
+        });
+
+        UseEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
+            if (!(entity instanceof Animal animal) || !animal.hasAttached(Content.CORPSE)) return InteractionResult.PASS;
+            if (!player.getItemInHand(hand).is(Content.DAGGER)) return InteractionResult.FAIL;
+            if (world instanceof ServerLevel level && player instanceof ServerPlayer hunter) skin(level, hunter, animal);
+            return InteractionResult.SUCCESS;
+        });
+
+        ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
+            if (entity instanceof Animal animal && animal.hasAttached(Content.CORPSE)) CORPSES.add(animal);
+        });
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            CORPSES.clear();
+            SKINNING.clear();
+            WOUNDS.clear();
+            STAMINA.clear();
+            LAST_POS.clear();
         });
 
         ServerTickEvents.END_SERVER_TICK.register(Hunting::tick);
     }
 
-    /** Herz und Kopf (rot): vorne. Lunge und Bauch (gelb): Mitte. */
-    private static Vec3 point(LivingEntity e, double forward, double height) {
-        float yaw = (float) Math.toRadians(e.yBodyRot);
-        Vec3 dir = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
-        return e.position().add(dir.scale(e.getBbWidth() * forward)).add(0, e.getBbHeight() * height, 0);
+    private static boolean huntable(Animal animal) {
+        return !animal.isBaby() && !animal.hasAttached(Content.CORPSE)
+                && !(animal instanceof TamableAnimal pet && pet.isTame());
     }
 
-    private static List<Vec3> redPoints(LivingEntity e) {
-        return List.of(point(e, 0.55, 0.85), point(e, 0.25, 0.5));
+    private static void makeCorpse(Animal animal) {
+        WOUNDS.remove(animal.getUUID());
+        animal.setHealth(1);
+        animal.setInvulnerable(true);
+        animal.setSilent(true);
+        animal.setPersistenceRequired();
+        animal.stopRiding();
+        animal.ejectPassengers();
+        animal.getNavigation().stop();
+        animal.setAttached(Content.CORPSE, animal.level().getGameTime());
+        CORPSES.add(animal);
     }
 
-    private static List<Vec3> yellowPoints(LivingEntity e) {
-        return List.of(point(e, 0.0, 0.65), point(e, -0.3, 0.45));
+    /** Fell und Kopf; das Fleisch droppt wie beim normalen Tod. */
+    private static void skin(ServerLevel level, ServerPlayer player, Animal animal) {
+        if (!animal.isAlive() || !SKINNING.add(animal.getUUID())) return;
+        String species = Content.species(animal);
+        give(level, animal, Content.RUGS.get(species), "block.waidwerk.rug_of");
+        give(level, animal, Content.HEADS.get(species), "block.waidwerk.head_of");
+        level.playSound(null, animal.blockPosition(), SoundEvents.SHEEP_SHEAR, SoundSource.PLAYERS, 1.0F, 0.8F);
+        animal.setInvulnerable(false);
+        CORPSES.remove(animal);
+        animal.hurtServer(level, level.damageSources().playerAttack(player), Float.MAX_VALUE);
+        SKINNING.remove(animal.getUUID());
+    }
+
+    private static void give(ServerLevel level, Animal animal, Item item, String nameKey) {
+        ItemStack stack = new ItemStack(item);
+        if (Content.species(animal).equals("other")) {
+            stack.set(DataComponents.ITEM_NAME, Component.translatable(nameKey, animal.getType().getDescription()));
+        }
+        level.addFreshEntity(new ItemEntity(level, animal.getX(), animal.getY() + 0.3, animal.getZ(), stack));
+    }
+
+    private static void tickCorpses() {
+        for (Animal a : new ArrayList<>(CORPSES)) {
+            if (a.isRemoved()) {
+                CORPSES.remove(a);
+            } else if (a.level().getGameTime() - a.getAttachedOrElse(Content.CORPSE, 0L) > CORPSE_LIFETIME) {
+                CORPSES.remove(a);
+                a.discard();
+            } else if (!a.isNoAi() && (a.onGround() || a.isInWater())) {
+                a.setNoAi(true); // erst wenn sie liegt, sonst haengt sie in der Luft
+            }
+        }
     }
 
     private static void arrowHit(Animal animal, AbstractArrow arrow) {
@@ -89,9 +157,9 @@ public class Hunting {
         double radius = Math.max(0.2, animal.getBbWidth() * 0.25);
 
         // Abstand der Flugbahn zum Punkt, damit auch Treffer "durch" den Koerper zaehlen
-        if (redPoints(animal).stream().anyMatch(p -> distance(p, hit, dir) < radius)) {
+        if (Zones.red(animal, animal.position(), animal.yBodyRot).stream().anyMatch(p -> distance(p, hit, dir) < radius)) {
             bleed(animal, 20 * 2, 1000F); // tot nach 1 Sekunde
-        } else if (yellowPoints(animal).stream().anyMatch(p -> distance(p, hit, dir) < radius)) {
+        } else if (Zones.yellow(animal, animal.position(), animal.yBodyRot).stream().anyMatch(p -> distance(p, hit, dir) < radius)) {
             bleed(animal, 20 * 20, 0.5F);
         }
     }
@@ -109,6 +177,7 @@ public class Hunting {
 
     private static void tick(MinecraftServer server) {
         int time = server.getTickCount();
+        tickCorpses();
 
         for (Wound w : new ArrayList<>(WOUNDS.values())) {
             if (!w.animal.isAlive() || w.ticksLeft-- <= 0 || !(w.animal.level() instanceof ServerLevel level)) {
@@ -132,13 +201,14 @@ public class Hunting {
 
             float stamina = STAMINA.getOrDefault(id, MAX_STAMINA);
             boolean drawing = player.isUsingItem() && player.getUseItem().getItem() instanceof BowItem;
-            if (drawing) stamina -= focus ? 1.5F : 1.0F;
-            else if (player.isSprinting()) stamina -= 0.8F;
-            else if (focus) stamina -= 0.3F;
-            else stamina += 0.7F;
+            if (drawing) stamina -= focus ? 0.45F : 0.3F;
+            else if (focus) stamina -= 0.12F;
+            else if (hunting && player.isSprinting()) stamina -= 0.15F;
+            else stamina += 1.2F;
             stamina = Math.clamp(stamina, 0, MAX_STAMINA);
             STAMINA.put(id, stamina);
             if (drawing && stamina <= 0) player.stopUsingItem(); // Arm gibt nach
+            sync(player, Content.STAMINA, (int) stamina);
 
             Vec3 last = LAST_POS.put(id, player.position());
             double moved = last == null ? 0 : last.distanceTo(player.position());
@@ -147,33 +217,17 @@ public class Hunting {
             if (!hunting || player.isCreative() || player.isSpectator()) noise = 0;
             if (time % 10 == 0 && noise > 0) scare(level, player, noise);
 
-            if (hunting && time % 5 == 0) {
-                player.sendSystemMessage(Component.translatable("hud.waidwerk",
-                        (int) stamina, Component.translatable("hud.waidwerk.noise." +
-                                (noise == 0 ? "silent" : noise <= 3 ? "quiet" : noise <= 10 ? "normal" : "loud"))), true);
-            }
-
-            if (focus && stamina > 0 && time % 5 == 0) {
-                for (Animal a : level.getEntitiesOfClass(Animal.class, player.getBoundingBox().inflate(32),
-                        a -> !a.isBaby() && player.hasLineOfSight(a))) {
-                    redPoints(a).forEach(p -> dot(level, player, p, 0xFF2020));
-                    yellowPoints(a).forEach(p -> dot(level, player, p, 0xFFD800));
-                }
-            }
+            sync(player, Content.NOISE, noise == 0 ? 0 : noise <= 3 ? 1 : noise <= 10 ? 2 : 3);
         }
     }
 
-    /** Punkt leicht Richtung Spieler verschoben, sonst verdeckt ihn das Tier. Nur der Jaeger sieht ihn. */
-    private static void dot(ServerLevel level, ServerPlayer player, Vec3 p, int color) {
-        Vec3 toEye = player.getEyePosition().subtract(p);
-        Vec3 shown = p.add(toEye.normalize().scale(0.55));
-        level.sendParticles(player, new DustParticleOptions(color, 0.6F), true, true,
-                shown.x, shown.y, shown.z, 1, 0, 0, 0, 0);
+    private static void sync(ServerPlayer player, AttachmentType<Integer> type, int value) {
+        if (!Integer.valueOf(value).equals(player.getAttached(type))) player.setAttached(type, value);
     }
 
     private static void scare(ServerLevel level, ServerPlayer player, int radius) {
         for (Animal a : level.getEntitiesOfClass(Animal.class, player.getBoundingBox().inflate(radius),
-                a -> a.distanceTo(player) <= radius)) {
+                a -> !a.hasAttached(Content.CORPSE) && a.distanceTo(player) <= radius)) {
             Vec3 away = DefaultRandomPos.getPosAway(a, 16, 7, player.position());
             if (away != null) a.getNavigation().moveTo(away.x, away.y, away.z, 1.5);
         }

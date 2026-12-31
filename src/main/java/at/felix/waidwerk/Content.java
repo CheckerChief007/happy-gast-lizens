@@ -1,12 +1,21 @@
 package at.felix.waidwerk;
 
+import com.mojang.serialization.Codec;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
@@ -17,22 +26,44 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
 public class Content {
-    public static Item DAGGER, CARCASS, PELT_RUG, TROPHY;
+    public static final List<String> SPECIES = List.of("cow", "pig", "sheep", "chicken", "rabbit", "other");
+    public static Item DAGGER;
+    public static final Map<String, Item> HEADS = new LinkedHashMap<>();
+    public static final Map<String, Item> RUGS = new LinkedHashMap<>();
+    public static final Map<String, Item> TROPHIES = new LinkedHashMap<>();
+
+    /** Zeitpunkt des Todes; solange gesetzt, liegt das Tier als Beute herum. */
+    public static final AttachmentType<Long> CORPSE = AttachmentRegistry.create(id("corpse"),
+            b -> b.persistent(Codec.LONG).syncWith(ByteBufCodecs.VAR_LONG, AttachmentSyncPredicate.all()));
+    public static final AttachmentType<Integer> STAMINA = AttachmentRegistry.create(id("stamina"),
+            b -> b.syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.targetOnly()));
+    public static final AttachmentType<Integer> NOISE = AttachmentRegistry.create(id("noise"),
+            b -> b.syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.targetOnly()));
 
     static void register() {
         DAGGER = item("dagger", Item::new, new Item.Properties().sword(ToolMaterial.IRON, 0.0F, -1.4F));
-        CARCASS = item("carcass", CarcassItem::new, new Item.Properties().stacksTo(1));
-        Block rug = block("pelt_rug", CarpetBlock::new,
-                BlockBehaviour.Properties.of().strength(0.1F).sound(SoundType.WOOL));
-        Block trophy = block("trophy", TrophyBlock::new,
-                BlockBehaviour.Properties.of().strength(1.0F).sound(SoundType.WOOD).noOcclusion());
-        PELT_RUG = item("pelt_rug", p -> new BlockItem(rug, p), new Item.Properties().useBlockDescriptionPrefix());
-        TROPHY = item("trophy", p -> new BlockItem(trophy, p), new Item.Properties().useBlockDescriptionPrefix());
-
-        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(tab -> tab.accept(DAGGER));
+        for (String s : SPECIES) {
+            HEADS.put(s, blockItem("head_" + s, HeadBlock::new, SoundType.WOOL));
+            RUGS.put(s, blockItem("rug_" + s, CarpetBlock::new, SoundType.WOOL));
+            TROPHIES.put(s, blockItem("trophy_" + s, TrophyBlock::new, SoundType.WOOD));
+        }
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(tab -> {
+            tab.accept(DAGGER);
+            RUGS.values().forEach(tab::accept);
+            HEADS.values().forEach(tab::accept);
+            TROPHIES.values().forEach(tab::accept);
+        });
     }
 
-    private static Identifier id(String name) {
+    /** Welches Fell und welcher Kopf passen zu dem Tier? Mod-Tiere bekommen "other". */
+    public static String species(LivingEntity entity) {
+        Identifier type = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
+        if (!type.getNamespace().equals("minecraft")) return "other";
+        if (type.getPath().equals("mooshroom")) return "cow";
+        return SPECIES.contains(type.getPath()) ? type.getPath() : "other";
+    }
+
+    public static Identifier id(String name) {
         return Identifier.fromNamespaceAndPath(Waidwerk.ID, name);
     }
 
@@ -41,9 +72,10 @@ public class Content {
         return Registry.register(BuiltInRegistries.ITEM, key, factory.apply(props.setId(key)));
     }
 
-    private static Block block(String name, Function<BlockBehaviour.Properties, Block> factory,
-                               BlockBehaviour.Properties props) {
+    private static Item blockItem(String name, Function<BlockBehaviour.Properties, Block> factory, SoundType sound) {
         ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, id(name));
-        return Registry.register(BuiltInRegistries.BLOCK, key, factory.apply(props.setId(key)));
+        Block block = Registry.register(BuiltInRegistries.BLOCK, key,
+                factory.apply(BlockBehaviour.Properties.of().strength(0.4F).sound(sound).noOcclusion().setId(key)));
+        return item(name, p -> new BlockItem(block, p), new Item.Properties().useBlockDescriptionPrefix());
     }
 }

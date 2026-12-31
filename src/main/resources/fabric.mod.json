@@ -4,10 +4,27 @@
   "version": "${version}",
   "name": "Waidwerk",
   "description": "Jagen mit Bogen und Dolch: Schwachstellen, Ausdauer, Laerm und Trophaeen.",
-  "authors": ["Felix"],
+  "authors": [
+    "Felix"
+  ],
   "license": "All-Rights-Reserved",
   "icon": "assets/waidwerk/icon.png",
   "environment": "*",
-  "entrypoints": { "main": ["at.felix.waidwerk.Waidwerk"] },
-  "depends": { "fabricloader": ">=0.20.1", "minecraft": "26.2", "fabric-api": "*", "java": ">=25" }
+  "entrypoints": {
+    "main": [
+      "at.felix.waidwerk.Waidwerk"
+    ],
+    "client": [
+      "at.felix.waidwerk.client.WaidwerkClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "26.2",
+    "fabric-api": "*",
+    "java": ">=25"
+  },
+  "mixins": [
+    "waidwerk.mixins.json"
+  ]
 }

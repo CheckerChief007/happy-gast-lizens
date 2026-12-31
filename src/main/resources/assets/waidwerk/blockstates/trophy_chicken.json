@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,wall=false": {
+      "model": "waidwerk:block/trophy_chicken"
+    },
+    "facing=north,wall=true": {
+      "model": "waidwerk:block/trophy_chicken"
+    },
+    "facing=east,wall=false": {
+      "model": "waidwerk:block/trophy_chicken",
+      "y": 90
+    },
+    "facing=east,wall=true": {
+      "model": "waidwerk:block/trophy_chicken",
+      "y": 90
+    },
+    "facing=south,wall=false": {
+      "model": "waidwerk:block/trophy_chicken",
+      "y": 180
+    },
+    "facing=south,wall=true": {
+      "model": "waidwerk:block/trophy_chicken",
+      "y": 180
+    },
+    "facing=west,wall=false": {
+      "model": "waidwerk:block/trophy_chicken",
+      "y": 270
+    },
+    "facing=west,wall=true": {
+      "model": "waidwerk:block/trophy_chicken",
+      "y": 270
+    }
+  }
+}

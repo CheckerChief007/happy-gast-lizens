@@ -1,0 +1,213 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "skin": "minecraft:entity/chicken/chicken_temperate",
+    "particle": "waidwerk:block/rug_chicken"
+  },
+  "elements": [
+    {
+      "from": [
+        6,
+        0,
+        6.5
+      ],
+      "to": [
+        10,
+        6,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0.75,
+            1.5,
+            1.75,
+            4.5
+          ],
+          "texture": "#skin"
+        },
+        "south": {
+          "uv": [
+            2.5,
+            1.5,
+            3.5,
+            4.5
+          ],
+          "texture": "#skin"
+        },
+        "west": {
+          "uv": [
+            0.0,
+            1.5,
+            0.75,
+            4.5
+          ],
+          "texture": "#skin"
+        },
+        "east": {
+          "uv": [
+            1.75,
+            1.5,
+            2.5,
+            4.5
+          ],
+          "texture": "#skin"
+        },
+        "up": {
+          "uv": [
+            0.75,
+            0.0,
+            1.75,
+            1.5
+          ],
+          "texture": "#skin"
+        },
+        "down": {
+          "uv": [
+            1.75,
+            0.0,
+            2.75,
+            1.5
+          ],
+          "texture": "#skin"
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        2,
+        4.5
+      ],
+      "to": [
+        10,
+        4,
+        6.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4.0,
+            1.0,
+            5.0,
+            2.0
+          ],
+          "texture": "#skin"
+        },
+        "south": {
+          "uv": [
+            5.5,
+            1.0,
+            6.5,
+            2.0
+          ],
+          "texture": "#skin"
+        },
+        "west": {
+          "uv": [
+            3.5,
+            1.0,
+            4.0,
+            2.0
+          ],
+          "texture": "#skin"
+        },
+        "east": {
+          "uv": [
+            5.0,
+            1.0,
+            5.5,
+            2.0
+          ],
+          "texture": "#skin"
+        },
+        "up": {
+          "uv": [
+            4.0,
+            0.0,
+            5.0,
+            1.0
+          ],
+          "texture": "#skin"
+        },
+        "down": {
+          "uv": [
+            5.0,
+            0.0,
+            6.0,
+            1.0
+          ],
+          "texture": "#skin"
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        0,
+        5.5
+      ],
+      "to": [
+        9,
+        2,
+        7.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4.0,
+            3.0,
+            4.5,
+            4.0
+          ],
+          "texture": "#skin"
+        },
+        "south": {
+          "uv": [
+            5.0,
+            3.0,
+            5.5,
+            4.0
+          ],
+          "texture": "#skin"
+        },
+        "west": {
+          "uv": [
+            3.5,
+            3.0,
+            4.0,
+            4.0
+          ],
+          "texture": "#skin"
+        },
+        "east": {
+          "uv": [
+            4.5,
+            3.0,
+            5.0,
+            4.0
+          ],
+          "texture": "#skin"
+        },
+        "up": {
+          "uv": [
+            4.0,
+            2.0,
+            4.5,
+            3.0
+          ],
+          "texture": "#skin"
+        },
+        "down": {
+          "uv": [
+            4.5,
+            2.0,
+            5.0,
+            3.0
+          ],
+          "texture": "#skin"
+        }
+      }
+    }
+  ]
+}

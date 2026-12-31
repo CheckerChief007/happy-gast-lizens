@@ -1,0 +1,32 @@
+name: test
+on:
+  push:
+    branches: [dev]
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 25 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 9.8.0 }
+      - name: Bauen und im Client spielen
+        shell: bash {0}
+        run: |
+          sudo apt-get install -y -q xvfb libgl1-mesa-dri >/dev/null
+          gradle build --no-daemon --console=plain > full.log 2>&1 && timeout 700 xvfb-run -a -s "-screen 0 1280x720x24" gradle runClientGameTest --no-daemon --console=plain >> full.log 2>&1
+          echo "exit $?" > result.txt
+      - name: Ergebnis sichern
+        if: always()
+        shell: bash {0}
+        run: |
+          mkdir /tmp/out && cp result.txt /tmp/out/
+          grep -vE '^\s+at |^\s*$' full.log | grep -E 'error:|warning: \[|ERROR|Exception|Caused|FAILED|AssertionError|waidwerk|symbol|location|BUILD|post_effect|Missing|Unable' | head -150 > /tmp/out/log.txt
+          tail -n 40 full.log >> /tmp/out/log.txt
+          find . -path '*screenshots*' -name '*.png' -exec cp {} /tmp/out/ \;
+          cd /tmp/out && git init -q && git checkout -qb ci-shots && git add . && git -c user.name=ci -c user.email=ci@example.com commit -qm shots
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-shots

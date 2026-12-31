@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "at.felix.waidwerk.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["CameraMixin", "GameRendererAccessor", "LivingRenderStateMixin", "LivingRendererMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
