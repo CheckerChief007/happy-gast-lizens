@@ -38,6 +38,8 @@ public class HuntTest implements FabricClientGameTest {
                 }
             });
             context.waitTicks(40);
+            server.runCommand("execute as @a at @e[type=minecraft:cow,limit=1] run tp @s ~ ~ ~-2 0 32");
+            context.waitTicks(20);
             context.takeScreenshot("3-beute");
 
             context.getInput().pressKey(options -> options.keyUse);

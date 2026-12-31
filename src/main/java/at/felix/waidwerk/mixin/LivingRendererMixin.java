@@ -21,6 +21,7 @@ public class LivingRendererMixin {
 
         Long died = entity.getAttached(Content.CORPSE);
         float lift = 0;
+        float shift = 0;
         if (died != null) {
             // Umkippen wie beim normalen Tod, aber liegen bleiben
             float progress = Math.clamp((entity.level().getGameTime() - died + partialTick) / 20.0F, 0, 1);
@@ -28,14 +29,23 @@ public class LivingRendererMixin {
             state.walkAnimationSpeed = 0;
             state.yRot = 0;
             state.xRot = 0;
-            lift = state.boundingBoxWidth * 0.5F * progress;
+            lift = state.boundingBoxWidth * 0.42F * progress;
+            shift = state.boundingBoxHeight * 0.5F * progress;
         }
         ((CorpseState) state).waidwerk$setLift(lift);
+        ((CorpseState) state).waidwerk$setShift(shift);
     }
 
     @Inject(method = "setupRotations", at = @At("HEAD"))
     private void waidwerk$lift(LivingEntityRenderState state, PoseStack pose, float bodyRot, float scale, CallbackInfo ci) {
         float lift = ((CorpseState) state).waidwerk$lift();
         if (lift > 0) pose.translate(0.0F, lift, 0.0F);
+    }
+
+    /** Nach dem Umkippen zurueckschieben, damit der Koerper auf der Klickflaeche liegt. */
+    @Inject(method = "setupRotations", at = @At("TAIL"))
+    private void waidwerk$center(LivingEntityRenderState state, PoseStack pose, float bodyRot, float scale, CallbackInfo ci) {
+        float shift = ((CorpseState) state).waidwerk$shift();
+        if (shift > 0) pose.translate(0.0F, -shift, 0.0F);
     }
 }

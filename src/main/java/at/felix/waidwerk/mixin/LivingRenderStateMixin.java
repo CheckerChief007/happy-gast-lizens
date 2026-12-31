@@ -10,6 +10,19 @@ public class LivingRenderStateMixin implements CorpseState {
     @Unique
     private float waidwerk$lift;
 
+    @Unique
+    private float waidwerk$shift;
+
+    @Override
+    public float waidwerk$shift() {
+        return waidwerk$shift;
+    }
+
+    @Override
+    public void waidwerk$setShift(float shift) {
+        waidwerk$shift = shift;
+    }
+
     @Override
     public float waidwerk$lift() {
         return waidwerk$lift;

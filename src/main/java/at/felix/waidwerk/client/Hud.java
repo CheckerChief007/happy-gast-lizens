@@ -79,7 +79,7 @@ final class Hud {
         int noise = p.getAttachedOrElse(Content.NOISE, 0);
         int width = 120;
         int x = g.guiWidth() / 2 - width / 2;
-        int y = g.guiHeight() - 66;
+        int y = g.guiHeight() - 74;
         int color = value > 50 ? 0xFF6EDC5A : value > 20 ? 0xFFFFC832 : 0xFFFF4632;
         g.fill(x - 2, y - 2, x + width + 2, y + 7, 0xC0000000);
         g.fill(x, y, x + width, y + 5, 0xFF3A3A3A);
