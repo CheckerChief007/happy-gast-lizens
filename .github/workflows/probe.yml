@@ -1,0 +1,24 @@
+name: probe
+on:
+  push:
+    branches: [probe]
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 25 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 9.8.0 }
+      - run: |
+          gradle build --no-daemon -q || true
+          mkdir /tmp/o
+          find ~/.gradle .gradle -name '*.jar' | grep -Ei 'minecraft|fabric-(rendering|networking|data-attachment|client-gametest|key)' | grep -v sources > /tmp/o/jars.txt
+          CP=$(tr '\n' ':' < /tmp/o/jars.txt)
+          for j in $(grep -i minecraft /tmp/o/jars.txt); do unzip -l $j | awk '{print $4}' | grep '\.class$'; done | sort -u | grep -Ei 'gui/(Hud|Gui|GuiGraphics)|LivingEntityRenderer|LivingEntityRenderState|DeltaTracker|GameRenderer|/Camera|DeathProtection|SubmitNodeCollector' > /tmp/o/classes.txt
+          for c in net.minecraft.client.gui.Gui net.minecraft.client.gui.Hud net.minecraft.client.gui.GuiGraphicsExtractor net.minecraft.client.renderer.entity.LivingEntityRenderer net.minecraft.client.renderer.entity.state.LivingEntityRenderState net.minecraft.client.Camera net.minecraft.client.renderer.GameRenderer net.minecraft.client.Minecraft; do javap -cp "$CP" $c >> /tmp/o/javap.txt 2>&1; done
+          for j in $(grep -E 'fabric-(rendering-v1|data-attachment|client-gametest|networking-api)' /tmp/o/jars.txt); do unzip -l $j | awk '{print $4}' | grep -E '(api)/.*\.class$' | sed 's/\.class$//' | tr / . | while read c; do case $c in *hud*|*Hud*|*Attachment*|*gametest*|*Networking|*PayloadTypeRegistry) javap -cp "$CP" "$c" >> /tmp/o/fabric.txt 2>&1;; esac; done; done
+          cd /tmp/o && git init -q && git checkout -qb probe-out && git add . && git -c user.name=ci -c user.email=ci@example.com commit -qm o && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" probe-out
