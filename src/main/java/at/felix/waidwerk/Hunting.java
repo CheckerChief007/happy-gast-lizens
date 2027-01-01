@@ -154,11 +154,8 @@ public class Hunting {
         AABB box = animal.getBoundingBox().inflate(0.3);
         Vec3 hit = box.clip(from, to).orElse(from);
         Vec3 dir = arrow.getDeltaMovement().normalize();
-        double radius = Math.max(0.2, animal.getBbWidth() * 0.25);
+        double radius = Math.max(0.3, animal.getBbWidth() * 0.35);
 
-        System.out.println("WWDEBUG cow=" + animal.position() + " rot=" + animal.yBodyRot + " arrow=" + arrow.position()
-                + " vel=" + arrow.getDeltaMovement() + " red=" + Zones.red(animal, animal.position(), animal.yBodyRot).stream()
-                .map(p -> distance(p, hit, dir)).toList() + " r=" + radius);
         // Abstand der Flugbahn zum Punkt, damit auch Treffer "durch" den Koerper zaehlen
         if (Zones.red(animal, animal.position(), animal.yBodyRot).stream().anyMatch(p -> distance(p, hit, dir) < radius)) {
             bleed(animal, 20 * 2, 1000F); // tot nach 1 Sekunde
