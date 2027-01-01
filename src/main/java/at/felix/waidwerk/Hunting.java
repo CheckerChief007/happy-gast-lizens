@@ -21,7 +21,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.ItemStack;
@@ -118,8 +117,8 @@ public class Hunting {
     private static void skin(ServerLevel level, ServerPlayer player, Animal animal) {
         if (!animal.isAlive() || !SKINNING.add(animal.getUUID())) return;
         String species = Content.species(animal);
-        give(level, animal, Content.RUGS.get(species), "block.waidwerk.rug_of");
-        give(level, animal, Content.HEADS.get(species), "block.waidwerk.head_of");
+        give(player, animal, Content.RUGS.get(species), "block.waidwerk.rug_of");
+        give(player, animal, Content.HEADS.get(species), "block.waidwerk.head_of");
         level.playSound(null, animal.blockPosition(), SoundEvents.SHEEP_SHEAR, SoundSource.PLAYERS, 1.0F, 0.8F);
         animal.setInvulnerable(false);
         CORPSES.remove(animal);
@@ -127,12 +126,12 @@ public class Hunting {
         SKINNING.remove(animal.getUUID());
     }
 
-    private static void give(ServerLevel level, Animal animal, Item item, String nameKey) {
+    private static void give(ServerPlayer player, Animal animal, Item item, String nameKey) {
         ItemStack stack = new ItemStack(item);
         if (Content.species(animal).equals("other")) {
             stack.set(DataComponents.ITEM_NAME, Component.translatable(nameKey, animal.getType().getDescription()));
         }
-        level.addFreshEntity(new ItemEntity(level, animal.getX(), animal.getY() + 0.3, animal.getZ(), stack));
+        if (!player.getInventory().add(stack)) player.drop(stack, false);
     }
 
     private static void tickCorpses() {
