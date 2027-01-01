@@ -66,7 +66,12 @@ public class HuntTest implements FabricClientGameTest {
                 var inventory = s.getPlayerList().getPlayers().get(0).getInventory();
                 if (!inventory.contains(st -> st.is(Content.RUGS.get("cow")))
                         || !inventory.contains(st -> st.is(Content.HEADS.get("cow")))) {
-                    throw new AssertionError("Haeuten hat kein Fell und keinen Kopf gegeben");
+                    var p = s.getPlayerList().getPlayers().get(0);
+                    var near = p.level().getEntities(p, p.getBoundingBox().inflate(8)).stream()
+                            .map(e -> e.toString() + (e instanceof Animal a ? " hp=" + a.getHealth() + " corpse=" + a.hasAttached(Content.CORPSE) : ""))
+                            .toList();
+                    throw new AssertionError("Haeuten hat kein Fell und keinen Kopf gegeben: hand=" + p.getMainHandItem()
+                            + " spieler=" + p.position() + " blick=" + p.getXRot() + " " + near);
                 }
             });
 
