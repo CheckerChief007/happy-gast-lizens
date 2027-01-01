@@ -32,6 +32,16 @@ public class LivingRendererMixin {
             lift = state.boundingBoxWidth * 0.42F * progress;
             shift = state.boundingBoxHeight * 0.5F * progress;
         }
+        if (entity.hasAttached(Content.HUNG)) {
+            // kopfueber an den Beinen (wie bei "Dinnerbone")
+            state.deathTime = 0;
+            state.isUpsideDown = true;
+            state.walkAnimationSpeed = 0;
+            state.yRot = 0;
+            state.xRot = 0;
+            lift = 0;
+            shift = 0;
+        }
         ((CorpseState) state).waidwerk$setLift(lift);
         ((CorpseState) state).waidwerk$setShift(shift);
     }

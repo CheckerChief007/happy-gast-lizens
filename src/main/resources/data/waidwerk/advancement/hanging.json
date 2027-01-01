@@ -1,0 +1,19 @@
+{
+  "display": {
+    "icon": {
+      "id": "minecraft:iron_chain"
+    },
+    "title": {
+      "translate": "advancement.waidwerk.hanging"
+    },
+    "description": {
+      "translate": "advancement.waidwerk.hanging.desc"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "waidwerk:butcher"
+}

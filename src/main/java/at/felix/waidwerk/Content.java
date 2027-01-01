@@ -27,13 +27,16 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 
 public class Content {
     public static final List<String> SPECIES = List.of("cow", "pig", "sheep", "chicken", "rabbit", "other");
-    public static Item DAGGER;
+    public static Item DAGGER, CARCASS;
     public static final Map<String, Item> HEADS = new LinkedHashMap<>();
     public static final Map<String, Item> RUGS = new LinkedHashMap<>();
     public static final Map<String, Item> TROPHIES = new LinkedHashMap<>();
 
     /** Zeitpunkt des Todes; solange gesetzt, liegt das Tier als Beute herum. */
     public static final AttachmentType<Long> CORPSE = AttachmentRegistry.create(id("corpse"),
+            b -> b.persistent(Codec.LONG).syncWith(ByteBufCodecs.VAR_LONG, AttachmentSyncPredicate.all()));
+    /** Position der Kette, an der die Beute haengt. */
+    public static final AttachmentType<Long> HUNG = AttachmentRegistry.create(id("hung"),
             b -> b.persistent(Codec.LONG).syncWith(ByteBufCodecs.VAR_LONG, AttachmentSyncPredicate.all()));
     public static final AttachmentType<Integer> STAMINA = AttachmentRegistry.create(id("stamina"),
             b -> b.syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.targetOnly()));
@@ -42,6 +45,7 @@ public class Content {
 
     static void register() {
         DAGGER = item("dagger", Item::new, new Item.Properties().sword(ToolMaterial.IRON, 0.0F, -1.4F));
+        CARCASS = item("carcass", CarcassItem::new, new Item.Properties().stacksTo(1));
         for (String s : SPECIES) {
             HEADS.put(s, blockItem("head_" + s, HeadBlock::new, SoundType.WOOL));
             RUGS.put(s, blockItem("rug_" + s, CarpetBlock::new, SoundType.WOOL));

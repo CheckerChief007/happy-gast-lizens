@@ -1,0 +1,19 @@
+{
+  "display": {
+    "icon": {
+      "id": "waidwerk:rug_cow"
+    },
+    "title": {
+      "translate": "advancement.waidwerk.butcher"
+    },
+    "description": {
+      "translate": "advancement.waidwerk.butcher.desc"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "waidwerk:root"
+}

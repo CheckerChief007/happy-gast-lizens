@@ -3,6 +3,7 @@ package at.felix.waidwerk;
 import java.util.*;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
@@ -15,6 +16,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.item.Item;
@@ -41,6 +43,7 @@ public class Hunting {
         final Animal animal;
         int ticksLeft;
         final float damagePerSecond;
+        ServerPlayer heartShot;
         Wound(Animal animal, int ticksLeft, float dps) {
             this.animal = animal;
             this.ticksLeft = ticksLeft;
@@ -76,8 +79,13 @@ public class Hunting {
 
         UseEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
             if (!(entity instanceof Animal animal) || !animal.hasAttached(Content.CORPSE)) return InteractionResult.PASS;
-            if (!player.getItemInHand(hand).is(Content.DAGGER)) return InteractionResult.FAIL;
-            if (world instanceof ServerLevel level && player instanceof ServerPlayer hunter) skin(level, hunter, animal);
+            boolean knife = player.getItemInHand(hand).is(Content.DAGGER);
+            // leere Haupthand: Beute aufnehmen
+            if (!knife && !(hand == InteractionHand.MAIN_HAND && player.getMainHandItem().isEmpty())) return InteractionResult.FAIL;
+            if (world instanceof ServerLevel level && player instanceof ServerPlayer hunter) {
+                if (knife) skin(level, hunter, animal);
+                else Carry.pickUp(level, hunter, animal);
+            }
             return InteractionResult.SUCCESS;
         });
 
@@ -101,7 +109,8 @@ public class Hunting {
     }
 
     private static void makeCorpse(Animal animal) {
-        WOUNDS.remove(animal.getUUID());
+        Wound wound = WOUNDS.remove(animal.getUUID());
+        if (wound != null && wound.heartShot != null) award(wound.heartShot, "heartshot");
         animal.setHealth(1);
         animal.setInvulnerable(true);
         animal.setSilent(true);
@@ -122,6 +131,7 @@ public class Hunting {
         level.playSound(null, animal.blockPosition(), SoundEvents.SHEEP_SHEAR, SoundSource.PLAYERS, 1.0F, 0.8F);
         animal.setInvulnerable(false);
         CORPSES.remove(animal);
+        award(player, "butcher");
         animal.hurtServer(level, level.damageSources().playerAttack(player), Float.MAX_VALUE);
         SKINNING.remove(animal.getUUID());
     }
@@ -134,10 +144,28 @@ public class Hunting {
         if (!player.getInventory().add(stack)) player.drop(stack, false);
     }
 
+    static void track(Animal animal) {
+        CORPSES.add(animal);
+    }
+
+    /** Advancements, die nur der Code ausloesen kann. */
+    static void award(ServerPlayer player, String name) {
+        var holder = ((ServerLevel) player.level()).getServer().getAdvancements().get(Content.id(name));
+        if (holder != null) player.getAdvancements().award(holder, "done");
+    }
+
     private static void tickCorpses() {
         for (Animal a : new ArrayList<>(CORPSES)) {
             if (a.isRemoved()) {
                 CORPSES.remove(a);
+            } else if (a.hasAttached(Content.HUNG)) {
+                // Kette weg: runterfallen
+                if (!Carry.isChain(a.level(), BlockPos.of(a.getAttachedOrThrow(Content.HUNG)))) {
+                    a.removeAttached(Content.HUNG);
+                    a.setNoGravity(false);
+                    a.setNoAi(false);
+                    a.setAttached(Content.CORPSE, a.level().getGameTime() - 40);
+                }
             } else if (a.level().getGameTime() - a.getAttachedOrElse(Content.CORPSE, 0L) > CORPSE_LIFETIME) {
                 CORPSES.remove(a);
                 a.discard();
@@ -158,6 +186,8 @@ public class Hunting {
         // Abstand der Flugbahn zum Punkt, damit auch Treffer "durch" den Koerper zaehlen
         if (Zones.red(animal, animal.position(), animal.yBodyRot).stream().anyMatch(p -> distance(p, hit, dir) < radius)) {
             bleed(animal, 20 * 2, 1000F); // tot nach 1 Sekunde
+            Wound wound = WOUNDS.get(animal.getUUID());
+            if (wound != null && arrow.getOwner() instanceof ServerPlayer shooter) wound.heartShot = shooter;
         } else if (Zones.yellow(animal, animal.position(), animal.yBodyRot).stream().anyMatch(p -> distance(p, hit, dir) < radius)) {
             bleed(animal, 20 * 20, 0.5F);
         }

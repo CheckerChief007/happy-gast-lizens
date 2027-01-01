@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "waidwerk:block/rug_pig"
+    "model": "waidwerk:item/rug_pig"
   }
 }

@@ -1,5 +1,5 @@
 {
-  "item.waidwerk.dagger": "Hunting Dagger",
+  "item.waidwerk.dagger": "Hunting Knife",
   "block.waidwerk.rug_of": "Pelt Rug (%s)",
   "block.waidwerk.head_of": "Head (%s)",
   "hud.waidwerk.stamina": "Stamina",
@@ -24,5 +24,18 @@
   "block.waidwerk.trophy_rabbit": "Rabbit Trophy",
   "block.waidwerk.rug_other": "Game Pelt Rug",
   "block.waidwerk.head_other": "Game Head",
-  "block.waidwerk.trophy_other": "Game Trophy"
+  "block.waidwerk.trophy_other": "Game Trophy",
+  "item.waidwerk.carcass": "Carcass",
+  "item.waidwerk.carcass_of": "Carcass (%s)",
+  "message.waidwerk.no_room": "Not enough room below the chain",
+  "advancement.waidwerk.root": "The Hunt",
+  "advancement.waidwerk.root.desc": "Get a hunting knife",
+  "advancement.waidwerk.butcher": "Butcher",
+  "advancement.waidwerk.butcher.desc": "Skin your first kill",
+  "advancement.waidwerk.heartshot": "Clean Kill",
+  "advancement.waidwerk.heartshot.desc": "Take down an animal by hitting a red spot",
+  "advancement.waidwerk.hanging": "Hung Out",
+  "advancement.waidwerk.hanging.desc": "Hang your kill on a chain",
+  "advancement.waidwerk.trophy": "Trophy Hunter",
+  "advancement.waidwerk.trophy.desc": "Craft a trophy"
 }

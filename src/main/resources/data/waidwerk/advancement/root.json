@@ -1,0 +1,28 @@
+{
+  "display": {
+    "icon": {
+      "id": "waidwerk:dagger"
+    },
+    "title": {
+      "translate": "advancement.waidwerk.root"
+    },
+    "description": {
+      "translate": "advancement.waidwerk.root.desc"
+    },
+    "background": "minecraft:gui/advancements/backgrounds/husbandry"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "waidwerk:dagger"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

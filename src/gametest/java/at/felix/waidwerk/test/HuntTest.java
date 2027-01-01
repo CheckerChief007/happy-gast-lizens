@@ -53,41 +53,78 @@ public class HuntTest implements FabricClientGameTest {
                             + (cows.isEmpty() ? "Tier weg" : "Leben " + cows.get(0).getHealth()));
                 }
             });
-            server.runCommand("item replace entity @a weapon.mainhand with waidwerk:dagger");
+            // Aufnehmen, an die Kette haengen
+            server.runCommand("item replace entity @a weapon.mainhand with minecraft:air");
             server.runCommand("execute as @a at @e[type=minecraft:cow,limit=1] run tp @s ~ ~ ~-2 0 32");
             context.waitTicks(20);
-            context.takeScreenshot("3-beute");
-
+            context.getInput().pressKey(options -> options.keyUse);
+            context.waitTicks(20);
+            server.runOnServer(s -> {
+                var p = s.getPlayerList().getPlayers().get(0);
+                if (!p.getMainHandItem().is(Content.CARCASS)) throw new AssertionError("Beute nicht aufgenommen: " + p.getMainHandItem());
+            });
+            server.runCommand("execute at @a run setblock ~ ~3 ~3 minecraft:iron_chain");
+            server.runCommand("execute at @a run setblock ~ ~4 ~3 minecraft:spruce_fence");
+            server.runOnServer(s -> {
+                var p = s.getPlayerList().getPlayers().get(0);
+                aim(s, p, net.minecraft.world.phys.Vec3.atCenterOf(p.blockPosition().offset(0, 3, 3)));
+            });
+            context.waitTicks(10);
+            context.getInput().pressKey(options -> options.keyUse);
+            context.waitTicks(30);
+            server.runCommand("item replace entity @a weapon.mainhand with waidwerk:dagger");
+            server.runOnServer(s -> {
+                var p = s.getPlayerList().getPlayers().get(0);
+                var cows = p.level().getEntitiesOfClass(Animal.class, p.getBoundingBox().inflate(8));
+                if (cows.isEmpty() || !cows.get(0).hasAttached(Content.HUNG)) throw new AssertionError("Beute haengt nicht: " + cows);
+                aim(s, p, cows.get(0).position().add(0, 0.8, 0));
+            });
+            context.waitTicks(20);
+            context.takeScreenshot("3-haengt");
             context.getInput().pressKey(options -> options.keyUse);
             context.waitTicks(60);
-            server.runCommand("execute as @a at @s run tp @s ~ ~ ~1.5");
-            context.waitTicks(40);
             server.runOnServer(s -> {
-                var inventory = s.getPlayerList().getPlayers().get(0).getInventory();
+                var p = s.getPlayerList().getPlayers().get(0);
+                var inventory = p.getInventory();
                 if (!inventory.contains(st -> st.is(Content.RUGS.get("cow")))
                         || !inventory.contains(st -> st.is(Content.HEADS.get("cow")))) {
-                    var p = s.getPlayerList().getPlayers().get(0);
-                    var near = p.level().getEntities(p, p.getBoundingBox().inflate(8)).stream()
-                            .map(e -> e.toString() + (e instanceof Animal a ? " hp=" + a.getHealth() + " corpse=" + a.hasAttached(Content.CORPSE) : ""))
-                            .toList();
-                    throw new AssertionError("Haeuten hat kein Fell und keinen Kopf gegeben: hand=" + p.getMainHandItem()
-                            + " spieler=" + p.position() + " blick=" + p.getXRot() + " " + near);
+                    throw new AssertionError("Haeuten hat kein Fell und keinen Kopf gegeben");
+                }
+                for (String name : new String[] {"heartshot", "hanging", "butcher"}) {
+                    var holder = s.getAdvancements().get(Content.id(name));
+                    if (holder == null || !p.getAdvancements().getOrStartProgress(holder).isDone()) {
+                        throw new AssertionError("Advancement fehlt: " + name);
+                    }
                 }
             });
 
-            // Ausstellung: Wand mit Trophaeen, davor Koepfe und Teppiche
+            // Ausstellung: Medaillen an der Wand, Koepfe und grosse Felle davor
             server.runCommand("kill @e[type=!player]");
-            server.runCommand("execute as @a at @s run tp @s ~20 ~ ~-1 0 8");
-            server.runCommand("execute at @a run fill ~-4 ~ ~5 ~4 ~3 ~5 minecraft:spruce_planks");
+            server.runCommand("item replace entity @a weapon.mainhand with waidwerk:dagger");
+            server.runCommand("gamerule show_advancement_messages false");
+            server.runCommand("execute as @a at @s run tp @s ~30 ~ ~ 0 14");
+            server.runCommand("execute at @a run fill ~-6 ~ ~6 ~6 ~3 ~6 minecraft:spruce_planks");
             String[] species = {"cow", "pig", "sheep", "chicken", "rabbit", "other"};
             for (int i = 0; i < species.length; i++) {
-                int x = 3 - i;
-                server.runCommand("execute at @a run setblock ~" + x + " ~2 ~4 waidwerk:trophy_" + species[i] + "[wall=true]");
-                server.runCommand("execute at @a run setblock ~" + x + " ~ ~3 waidwerk:head_" + species[i]);
-                server.runCommand("execute at @a run setblock ~" + x + " ~ ~2 waidwerk:rug_" + species[i]);
+                int x = 5 - i * 2;
+                server.runCommand("execute at @a run setblock ~" + x + " ~2 ~5 waidwerk:trophy_" + species[i] + "[wall=true]");
+                server.runCommand("execute at @a run setblock ~" + x + " ~ ~5 waidwerk:head_" + species[i]);
+                server.runCommand("execute at @a run setblock ~" + x + " ~ ~3 waidwerk:rug_" + species[i]);
             }
-            context.waitTicks(40);
+            context.waitTicks(100);
             context.takeScreenshot("4-trophaeen");
+            server.runCommand("execute as @a at @s run tp @s ~2 ~2 ~1 20 40");
+            context.waitTicks(40);
+            context.takeScreenshot("5-felle");
         }
+    }
+
+    private static void aim(net.minecraft.server.MinecraftServer s, net.minecraft.server.level.ServerPlayer player,
+            net.minecraft.world.phys.Vec3 target) {
+        var d = target.subtract(player.getEyePosition());
+        double yaw = Math.toDegrees(Math.atan2(-d.x, d.z));
+        double pitch = -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z)));
+        s.getCommands().performPrefixedCommand(s.createCommandSourceStack(), String.format(java.util.Locale.ROOT,
+                "execute as @a at @s run tp @s ~ ~ ~ %.3f %.3f", yaw, pitch));
     }
 }

@@ -1,6 +1,40 @@
 {
-  "parent": "minecraft:block/carpet",
   "textures": {
-    "wool": "waidwerk:block/rug_rabbit"
-  }
+    "pelt": "waidwerk:block/rug_rabbit",
+    "particle": "waidwerk:block/rug_rabbit"
+  },
+  "elements": [
+    {
+      "from": [
+        -8,
+        0.3,
+        -8
+      ],
+      "to": [
+        24,
+        0.35,
+        24
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#pelt"
+        },
+        "down": {
+          "uv": [
+            0,
+            16,
+            16,
+            0
+          ],
+          "texture": "#pelt"
+        }
+      }
+    }
+  ]
 }

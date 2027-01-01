@@ -1,0 +1,34 @@
+{
+  "display": {
+    "icon": {
+      "id": "waidwerk:trophy_other"
+    },
+    "title": {
+      "translate": "advancement.waidwerk.trophy"
+    },
+    "description": {
+      "translate": "advancement.waidwerk.trophy.desc"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "waidwerk:trophy_cow",
+              "waidwerk:trophy_pig",
+              "waidwerk:trophy_sheep",
+              "waidwerk:trophy_chicken",
+              "waidwerk:trophy_rabbit",
+              "waidwerk:trophy_other"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "parent": "waidwerk:butcher"
+}

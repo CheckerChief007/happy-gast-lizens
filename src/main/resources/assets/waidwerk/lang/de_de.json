@@ -1,5 +1,5 @@
 {
-  "item.waidwerk.dagger": "Jagddolch",
+  "item.waidwerk.dagger": "Jagdmesser",
   "block.waidwerk.rug_of": "Fellteppich (%s)",
   "block.waidwerk.head_of": "Kopf (%s)",
   "hud.waidwerk.stamina": "Ausdauer",
@@ -24,5 +24,18 @@
   "block.waidwerk.trophy_rabbit": "Hasentrophäe",
   "block.waidwerk.rug_other": "Wildfell",
   "block.waidwerk.head_other": "Wildkopf",
-  "block.waidwerk.trophy_other": "Wildtrophäe"
+  "block.waidwerk.trophy_other": "Wildtrophäe",
+  "item.waidwerk.carcass": "Beute",
+  "item.waidwerk.carcass_of": "Beute (%s)",
+  "message.waidwerk.no_room": "Unter der Kette ist nicht genug Platz",
+  "advancement.waidwerk.root": "Waidwerk",
+  "advancement.waidwerk.root.desc": "Besorg dir ein Jagdmesser",
+  "advancement.waidwerk.butcher": "Butcher",
+  "advancement.waidwerk.butcher.desc": "Häute deine erste Beute",
+  "advancement.waidwerk.heartshot": "Blattschuss",
+  "advancement.waidwerk.heartshot.desc": "Erlege ein Tier mit einem Treffer auf einen roten Punkt",
+  "advancement.waidwerk.hanging": "Abgehangen",
+  "advancement.waidwerk.hanging.desc": "Hänge deine Beute an eine Kette",
+  "advancement.waidwerk.trophy": "Trophäenjäger",
+  "advancement.waidwerk.trophy.desc": "Fertige eine Trophäe an"
 }

@@ -25,7 +25,7 @@ jobs:
         shell: bash {0}
         run: |
           mkdir /tmp/out && cp result.txt /tmp/out/
-          grep -vE '^\s+at |^\s*$' full.log | grep -E 'error:|warning: \[|ERROR|Exception|Caused|FAILED|AssertionError|waidwerk|symbol|location|BUILD|post_effect|Missing|Unable' | head -150 > /tmp/out/log.txt
+          grep -vE '^\s+at |^\s*$' full.log | grep -E 'advancement|Couldn|error:|warning: \[|ERROR|Exception|Caused|FAILED|AssertionError|waidwerk|symbol|location|BUILD|post_effect|Missing|Unable' | head -150 > /tmp/out/log.txt
           tail -n 40 full.log >> /tmp/out/log.txt
           find . -path '*screenshots*' -name '*.png' -exec cp {} /tmp/out/ \;
           cd /tmp/out && git init -q && git checkout -qb ci-shots && git add . && git -c user.name=ci -c user.email=ci@example.com commit -qm shots
