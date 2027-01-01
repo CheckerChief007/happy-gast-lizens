@@ -1,0 +1,32 @@
+commit: a2bca171518d35df521305257b93f8402b5c4ea3
+ergebnis: success / serverstart: success
+-----
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.8.0/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Configure project :
+Fabric Loom: 1.19.7
+> Task :compileJava
+> Task :processResources
+> Task :classes
+> Task :processIncludeJars
+> Task :jar
+> Task :sourcesJar
+> Task :assemble
+> Task :compileTestJava NO-SOURCE
+> Task :processTestResources NO-SOURCE
+> Task :testClasses UP-TO-DATE
+> Task :test NO-SOURCE
+> Task :validateAccessWidener NO-SOURCE
+> Task :check UP-TO-DATE
+> Task :build
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/build-1798763832844.json
+BUILD SUCCESSFUL in 17s
+5 actionable tasks: 5 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.8.0/userguide/configuration_cache_enabling.html
+===== SERVERTEST
+	- waidwerk 0.3.1
+[00:37:42] [main/ERROR] (Minecraft) Failed to load properties from file: server.properties
+java.nio.file.NoSuchFileException: server.properties
+[00:37:45] [main/INFO] (Minecraft) Loaded 1592 recipes
+[00:37:45] [main/INFO] (Minecraft) Loaded 1693 advancements
+[00:37:50] [Server thread/INFO] (Minecraft) Done (5.065s)! For help, type "help"
