@@ -81,6 +81,15 @@ public class HuntTest implements FabricClientGameTest {
             });
             context.waitTicks(20);
             context.takeScreenshot("3-haengt");
+            server.runCommand("execute as @a at @s run tp @s ~3 ~ ~3 90 -8");
+            context.waitTicks(20);
+            context.takeScreenshot("3b-haengt-seite");
+            server.runCommand("execute as @a at @s run tp @s ~-3 ~ ~-3");
+            server.runOnServer(s -> {
+                var p = s.getPlayerList().getPlayers().get(0);
+                aim(s, p, p.level().getEntitiesOfClass(Animal.class, p.getBoundingBox().inflate(8)).get(0).position().add(0, 0.8, 0));
+            });
+            context.waitTicks(20);
             context.getInput().pressKey(options -> options.keyUse);
             context.waitTicks(60);
             server.runOnServer(s -> {

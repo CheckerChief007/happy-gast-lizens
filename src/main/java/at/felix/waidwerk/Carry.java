@@ -57,8 +57,8 @@ public final class Carry {
         if (isChain(level, clicked)) {
             BlockPos end = clicked;
             while (isChain(level, end.below())) end = end.below();
-            double y = end.getY() - animal.getBbHeight() - 0.15;
-            animal.snapTo(end.getX() + 0.5, y, end.getZ() + 0.5, player.getYRot() + 180, 0);
+            double y = end.getY() - animal.getBbWidth() * 1.65 - 0.02; // Hinterteil beruehrt die Kette
+            animal.snapTo(end.getX() + 0.5, y, end.getZ() + 0.5, player.getYRot(), 0); // Bauch zum Spieler
             if (!level.noCollision(animal)) {
                 player.sendSystemMessage(Component.translatable("message.waidwerk.no_room"), true);
                 return InteractionResult.FAIL;

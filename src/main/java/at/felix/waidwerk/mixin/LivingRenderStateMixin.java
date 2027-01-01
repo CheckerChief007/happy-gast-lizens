@@ -8,6 +8,19 @@ import org.spongepowered.asm.mixin.Unique;
 @Mixin(LivingEntityRenderState.class)
 public class LivingRenderStateMixin implements CorpseState {
     @Unique
+    private float waidwerk$hang;
+
+    @Override
+    public float waidwerk$hang() {
+        return waidwerk$hang;
+    }
+
+    @Override
+    public void waidwerk$setHang(float width) {
+        waidwerk$hang = width;
+    }
+
+    @Unique
     private float waidwerk$lift;
 
     @Unique
